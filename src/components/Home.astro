@@ -2,7 +2,7 @@
 // The homepage. src/pages/index.astro shows it as it is: shipped projects
 // only. With `future`, the dev-only /future/ page (src/pages/[view].astro)
 // shows it as it will be, with the projects still in the works added to
-// their categories, marked Soon.
+// their categories.
 import Layout from '../layouts/Layout.astro';
 import ProjectCard from './ProjectCard.astro';
 import FutureCard from './FutureCard.astro';
@@ -896,6 +896,24 @@ const at = (id: string) => cats.findIndex((c) => c.id === id);
             </ProjectCard>
             {future && (
               <>
+                <ProjectCard id="dejanuit" cover size="wide">
+                  <img class="dejanuit-street" slot="bg" src="/img/dejanuit/street.webp" srcset="/img/dejanuit/street.webp 1x, /img/dejanuit/street@2x.webp 2x" alt="" />
+                  <div class="card-inner">
+                    <img class="dejanuit-logo" src="/img/dejanuit/logo.png" srcset="/img/dejanuit/logo.png 1x, /img/dejanuit/logo@2x.png 2x" width="228" height="120" alt="Déjà Nuit" />
+                    <p class="card-desc">A whole night in the city, minute by minute.</p>
+                  </div>
+                  {/* A stand-in: there's no itch page yet, so it goes nowhere. */}
+                  <div class="store-badges">
+                    <a href="#dejanuit"><img src="/img/badge-itch.svg" alt="Available on itch.io" /></a>
+                  </div>
+                </ProjectCard>
+                <ProjectCard id="abesmith" cover size="wide">
+                  <img class="abesmith-town" slot="bg" src="/img/abesmith/town.png" srcset="/img/abesmith/town.png 1x, /img/abesmith/town@2x.png 2x" width="1000" height="220" alt="" />
+                  <div class="card-inner">
+                    <img class="abesmith-logo" src="/img/abesmith/logo.png" srcset="/img/abesmith/logo.png 1x, /img/abesmith/logo@2x.png 2x" width="465" height="95" alt="Abe Smith" />
+                    <p class="card-desc">What kind of Smith will you become?</p>
+                  </div>
+                </ProjectCard>
                 <FutureCard id="station-epsilon" name="Station Epsilon" kind="Desktop game" color="#e0a32a" />
                 <FutureCard id="wizards-bay" name="Wizard's Bay" kind="Desktop game" color="#c8b48c" />
               </>
@@ -905,6 +923,17 @@ const at = (id: string) => cats.findIndex((c) => c.id === id);
 
         <section class="cat" id="web-games" aria-label="Web games" style={`--i: ${at('web-games')}`}>
           <div class="cat-grid">
+            {future && (
+              <ProjectCard id="micropigs" cover size="wide" href="https://micropigs.hijinks.uno">
+                <img slot="bg" class="micropigs-pigs" src="/img/micropigs/pigs.png" width="1440" height="440" alt="" loading="lazy" decoding="async" />
+                <div class="card-inner">
+                  <img class="micropigs-logo" src="/img/micropigs/logo.png" width="258" height="59" alt="Micropigs" />
+                  <p class="card-desc">Run a factory of little plastic pigs.</p>
+                  <span class="card-btn">Play &rarr;</span>
+                </div>
+              </ProjectCard>
+            )}
+
             <ProjectCard id="corerelay" cover href="https://core-relay.hijinks.uno">
               <img slot="bg" class="card-cover" src="/img/corerelay/bg.png" srcset="/img/corerelay/bg.png 1x, /img/corerelay/bg@2x.png 2x" alt="" />
               <div class="card-inner">
@@ -985,7 +1014,7 @@ const at = (id: string) => cats.findIndex((c) => c.id === id);
 
             {future && (
               <>
-                <ProjectCard soon id="iwanttoplaythisgame" cover href="https://iwtptg.hijinks.uno">
+                <ProjectCard id="iwanttoplaythisgame" cover href="https://iwtptg.hijinks.uno">
                   <div class="iwtptg-log" slot="bg" id="iwtptg-log">
                     <div class="iwtptg-log-content"></div>
                   </div>
@@ -998,7 +1027,7 @@ const at = (id: string) => cats.findIndex((c) => c.id === id);
                     <span class="card-btn">Play &rarr;</span>
                   </div>
                 </ProjectCard>
-                <ProjectCard soon id="shaperino" href="https://shaperino.hijinks.uno">
+                <ProjectCard id="shaperino" href="https://shaperino.hijinks.uno">
                   <img slot="bg" class="card-bgimg" src="/img/shaperino-bg.svg" alt="" />
                   <div class="card-inner">
                     <img class="shaperino-logo" src="/img/shaperino-logo.svg" alt="Shaperino" />
@@ -1052,15 +1081,15 @@ const at = (id: string) => cats.findIndex((c) => c.id === id);
 
             {future && (
               <>
-                <ProjectCard soon id="liljunker" cover>
+                <ProjectCard id="liljunker" cover>
                   <img class="liljunker-bg" slot="bg" src="/img/liljunker/bg.png" srcset="/img/liljunker/bg.png 1x, /img/liljunker/bg@2x.png 2x" alt="" />
                   <img class="liljunker-logo" src="/img/liljunker/logo.png" srcset="/img/liljunker/logo.png 1x, /img/liljunker/logo@2x.png 2x" alt="Lil' Junker" />
                 </ProjectCard>
-                <ProjectCard soon id="pizzaspin" cover>
+                <ProjectCard id="pizzaspin" cover>
                   <div class="pizzaspin-cloth" slot="bg" aria-hidden="true"></div>
                   <img class="pizzaspin-sign" src="/img/pizzaspin/sign.png" srcset="/img/pizzaspin/sign.png 1x, /img/pizzaspin/sign@2x.png 2x" alt="Pizza Spin" />
                 </ProjectCard>
-                <ProjectCard soon id="tinyatlas" cover>
+                <ProjectCard id="tinyatlas" cover>
                   <img class="tinyatlas-map" slot="bg" src="/img/tinyatlas/map.png" srcset="/img/tinyatlas/map.png 1x, /img/tinyatlas/map@2x.png 2x" alt="" />
                   <img class="tinyatlas-logo" src="/img/tinyatlas/logo.svg" alt="Tiny Atlas" />
                 </ProjectCard>
@@ -1132,14 +1161,14 @@ const at = (id: string) => cats.findIndex((c) => c.id === id);
 
             {future && (
               <>
-                <ProjectCard soon id="mundialazo" href="https://mundialazo.net">
+                <ProjectCard id="mundialazo" href="https://mundialazo.net">
                   <div class="card-inner">
                     <img class="mundialazo-logo" src="/img/mundialazologo.svg" alt="Mundialazo" />
                     <p class="card-desc">You like the World Cup? You like data?<br /> Oh boy you're in for a treat...</p>
                     <span class="card-btn">Score &rarr;</span>
                   </div>
                 </ProjectCard>
-                <ProjectCard soon id="vexillomania" cover href="https://vexillomania.net">
+                <ProjectCard id="vexillomania" cover href="https://vexillomania.net">
                   <div class="card-inner">
                     <img class="vexillomania-logo" src="/img/vexillomanialogo.svg" alt="Vexillomania" />
                     <p class="card-desc">A catalog of flags from around the world — history, symbolism, and design.</p>

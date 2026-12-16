@@ -1,7 +1,7 @@
 ---
 // A placeholder card for a project still in the works, on the dev-only
 // /future/ page: its name and platform on its accent colour (the one the
-// HIGH dashboard uses), tagged Soon.
+// HIGH dashboard uses).
 import ProjectCard from './ProjectCard.astro';
 
 interface Props {
@@ -14,7 +14,7 @@ interface Props {
 const { id, name, kind, color } = Astro.props;
 ---
 
-<ProjectCard id={id} soon>
+<ProjectCard id={id}>
   <div class="future-bg" slot="bg" style={`--accent: ${color}`}></div>
   <div class="card-inner future-inner">
     <span class="future-kind">{kind}</span>
