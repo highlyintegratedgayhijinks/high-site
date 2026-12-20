@@ -882,7 +882,18 @@ const at = (id: string) => cats.findIndex((c) => c.id === id);
       <div class="catalog-cards">
         <section class="cat" id="desktop-games" aria-label="Desktop games" style={`--i: ${at('desktop-games')}`}>
           <div class="cat-grid">
-            <ProjectCard id="voidjunker" cover size="feature">
+            <ProjectCard id="abesmith" cover size="feature" href="https://highlyintegratedgayhijink.itch.io/abe-smith">
+              <img class="abesmith-town" slot="bg" src="/img/abesmith/town.png" srcset="/img/abesmith/town.png 1x, /img/abesmith/town@2x.png 2x" width="1000" height="284" alt="" />
+              <div class="card-inner">
+                <img class="abesmith-logo" src="/img/abesmith/logo.png" srcset="/img/abesmith/logo.png 1x, /img/abesmith/logo@2x.png 2x" width="465" height="98" alt="Abe Smith" />
+                <p class="card-desc">What kind of Smith will you become?</p>
+              </div>
+              <div class="store-badges">
+                <a href="https://highlyintegratedgayhijink.itch.io/abe-smith"><img src="/img/badge-itch.svg" alt="Available on itch.io" /></a>
+              </div>
+            </ProjectCard>
+
+            <ProjectCard id="voidjunker" cover size="wide">
               <img class="voidjunker-sky" slot="bg" src="/img/voidjunker/card-sky.webp" alt="" />
               <img class="voidjunker-ship" slot="bg" src="/img/voidjunker/card-ship.webp" alt="" />
               <div class="card-inner">
@@ -905,13 +916,6 @@ const at = (id: string) => cats.findIndex((c) => c.id === id);
                   {/* A stand-in: there's no itch page yet, so it goes nowhere. */}
                   <div class="store-badges">
                     <a href="#dejanuit"><img src="/img/badge-itch.svg" alt="Available on itch.io" /></a>
-                  </div>
-                </ProjectCard>
-                <ProjectCard id="abesmith" cover size="wide">
-                  <img class="abesmith-town" slot="bg" src="/img/abesmith/town.png" srcset="/img/abesmith/town.png 1x, /img/abesmith/town@2x.png 2x" width="1000" height="220" alt="" />
-                  <div class="card-inner">
-                    <img class="abesmith-logo" src="/img/abesmith/logo.png" srcset="/img/abesmith/logo.png 1x, /img/abesmith/logo@2x.png 2x" width="465" height="95" alt="Abe Smith" />
-                    <p class="card-desc">What kind of Smith will you become?</p>
                   </div>
                 </ProjectCard>
                 <FutureCard id="station-epsilon" name="Station Epsilon" kind="Desktop game" color="#e0a32a" />

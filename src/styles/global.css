@@ -1122,15 +1122,24 @@ main > *:not(.catalog):not(.icon-column) {
   height: 42px;
 }
 
-/* Below a ~600px feature card its logo and the badges would meet in the
-   bottom row, so the badges move to the opposite corner rather than
-   shrinking; on the smallest cards a pair packs tighter. */
+/* Below a ~600px full-row card (feature or wide) its logo and the badges
+   would meet in the bottom row, so the badges move to the opposite corner
+   rather than shrinking; on the smallest cards a pair packs tighter. */
 @container (max-width: 600px) {
   .card--feature .store-badges {
     top: 28px;
     bottom: auto;
     left: 32px;
     right: 32px;
+    justify-content: flex-start;
+  }
+
+  /* 16px: on a 220px card Void Junker's wordmark starts 54px down. */
+  .card--wide .store-badges {
+    top: 16px;
+    bottom: auto;
+    left: 28px;
+    right: 28px;
     justify-content: flex-start;
   }
 }
@@ -1781,14 +1790,14 @@ footer {
 
 /* ---- Abe Smith ----
    The game's own town at night, drawn by the game itself (its web build,
-   carved out of the macOS app, run headless at 2x with its 16x16 glyphs):
-   the hero in the torch-lit square, the pier and the lake. One glyph pixel
-   is one CSS pixel, so cover only ever crops, never scales. The logo is the
-   title screen's own ASCII banner (its art, colour map and palette, read
-   from the game), set in the game's 10x10 glyphs for 2x screens and its
-   5x5 ones for 1x, so it is shown at half the size the title screen draws
-   it. The line under it is the title screen's, in its green. The left
-   fades to black so the logo clears the houses. */
+   carved out of the macOS app of 2026-12-18, run headless at 2x): the hero
+   in the clearing, ringed by woods, above the lake. 1000 x 284 glyph pixels,
+   the big card's full size, one glyph pixel to one CSS pixel, so cover only
+   ever crops, never scales. The logo is the
+   game's forged-metal wordmark from its branding kit (logo_transparent.png),
+   cropped and resized for 1x and 2x. The line under it is the title
+   screen's, in its green. The left fades to black so the logo clears the
+   houses. */
 #abesmith {
   background: #000;
 }
