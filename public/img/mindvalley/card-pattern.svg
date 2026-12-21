@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 220" width="300" height="220">
+<!-- Mind Valley pattern for the homepage card: the motifs of pattern.svg
+     (from the app's promo video), recomposed to fill the card's right
+     300 x 220, clear of the text on the left and the button bottom right. -->
+<circle cx="232" cy="246" r="112" fill="none" stroke="#e0e0fc" stroke-opacity="0.22" stroke-width="2"/>
+<path d="M122.00 52.00L110.00 52.00M119.95 63.63L108.67 59.52M114.05 73.85L104.85 66.14M105.00 81.44L99.00 71.05M93.90 85.48L91.82 73.67M82.10 85.48L84.18 73.67M71.00 81.44L77.00 71.05M61.95 73.85L71.15 66.14M56.05 63.63L67.33 59.52M54.00 52.00L66.00 52.00M56.05 40.37L67.33 44.48M61.95 30.15L71.15 37.86M71.00 22.56L77.00 32.95M82.10 18.52L84.18 30.33M93.90 18.52L91.82 30.33M105.00 22.56L99.00 32.95M114.05 30.15L104.85 37.86M119.95 40.37L108.67 44.48" stroke="#f499d0" stroke-width="3" stroke-linecap="round" fill="none"/>
+<path d="M230.00 84.00L162.00 84.00M179.00 113.44L213.00 54.56M213.00 113.44L179.00 54.56" stroke="#cf008c" stroke-width="11" stroke-linecap="round" fill="none"/>
+<path d="M145.00 150.00L119.00 150.00M125.50 161.26L138.50 138.74M138.50 161.26L125.50 138.74" stroke="#f4d674" stroke-width="6" stroke-linecap="round" fill="none"/>
+<path d="M279.00 138.00L245.00 138.00M253.50 152.72L270.50 123.28M270.50 152.72L253.50 123.28" stroke="#93e2c3" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M50.00 102.00L30.00 102.00M35.00 110.66L45.00 93.34M45.00 110.66L35.00 93.34" stroke="#ffb878" stroke-width="5" stroke-linecap="round" fill="none"/>
+<path d="M287.00 30.00L281.00 30.00M284.99 37.50L279.79 34.50M279.50 42.99L276.50 37.79M272.00 45.00L272.00 39.00M264.50 42.99L267.50 37.79M259.01 37.50L264.21 34.50M257.00 30.00L263.00 30.00M259.01 22.50L264.21 25.50M264.50 17.01L267.50 22.21M272.00 15.00L272.00 21.00M279.50 17.01L276.50 22.21M284.99 22.50L279.79 25.50" stroke="#416cf9" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+<circle cx="150" cy="20" r="4" fill="#93e2c3"/>
+<circle cx="292" cy="92" r="5" fill="#ffb878"/>
+<circle cx="140" cy="202" r="3.5" fill="#f4d674"/>
+<circle cx="10" cy="58" r="3" fill="#f499d0"/>
+</svg>

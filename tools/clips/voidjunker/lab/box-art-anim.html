@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Void Junker — Box Art (animated)</title>
+    <style>
+      html, body {
+        margin: 0; height: 100%; background: #0b0d13; overflow: hidden;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #8f9aa8;
+      }
+      body { display: flex; }
+      main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px; }
+      main canvas { box-shadow: 0 18px 60px rgba(0, 0, 0, 0.7); }
+      aside {
+        flex: none; height: 100%; overflow-y: auto; box-sizing: border-box; padding: 16px;
+        background: #0e1118; border-left: 1px solid #1c212c; font-size: 11px; letter-spacing: 0.06em;
+      }
+      h2 {
+        margin: 18px 0 6px; font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+        color: #ffb347; font-weight: normal;
+      }
+      .row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+      label { display: grid; grid-template-columns: 82px 1fr 48px; align-items: center; gap: 8px; margin: 3px 0; }
+      label span:first-child { color: #5d6675; }
+      .value { color: #c9d2de; text-align: right; }
+      .status { min-height: 14px; margin: 6px 0; color: #7fd18b; line-height: 1.5; }
+      .status.bad { color: #ff5a4f; }
+      .help { color: #5d6675; margin: 4px 0 0; line-height: 1.5; }
+      button {
+        font: inherit; letter-spacing: inherit; color: #8f9aa8; background: #12151d;
+        border: 1px solid #262b36; border-radius: 3px; padding: 5px 10px; cursor: pointer;
+      }
+      button:hover { border-color: #3d4450; color: #c9d2de; }
+      button.on { color: #0b0d13; background: #ffb347; border-color: #ffb347; }
+      input[type=range] { width: 100%; accent-color: #ffb347; cursor: pointer; }
+      input[type=text] {
+        width: 100%; box-sizing: border-box; font: inherit; color: #c9d2de; background: #12151d;
+        border: 1px solid #262b36; border-radius: 3px; padding: 5px 8px; margin-bottom: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <script type="module" src="/src/lab/boxArtAnim.ts"></script>
+  </body>
+</html>

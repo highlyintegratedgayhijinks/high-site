@@ -113,16 +113,25 @@ main > *:not(.catalog):not(.icon-column) {
 
 .blob {
   position: absolute;
-  border-radius: 50%;
-  filter: blur(80px);
   opacity: 0.35;
   will-change: transform;
 }
 
+/* Each blob a soft radial gradient, not a blurred disc (a blur filter on a
+   moving layer is redrawn every frame; a gradient only moves). Like the
+   80px blur it stands in for, it spreads past the blob's box: drawn on a
+   box 35% bigger each way, solid to 35% of its radius, gone by 83%. */
+.blob::before {
+  content: "";
+  position: absolute;
+  inset: -35%;
+}
+.blob-1::before, .blob-3::before { background: radial-gradient(closest-side, #54E2DC 35%, rgba(84, 226, 220, 0) 83%); }
+.blob-2::before, .blob-4::before { background: radial-gradient(closest-side, #D979FF 35%, rgba(217, 121, 255, 0) 83%); }
+
 .blob-1 {
   width: 55%;
   height: 55%;
-  background: #54E2DC;
   top: -15%;
   left: -10%;
   animation: blob-move-1 18s ease-in-out infinite;
@@ -131,7 +140,6 @@ main > *:not(.catalog):not(.icon-column) {
 .blob-2 {
   width: 50%;
   height: 50%;
-  background: #D979FF;
   bottom: -15%;
   right: -10%;
   animation: blob-move-2 22s ease-in-out infinite;
@@ -140,7 +148,6 @@ main > *:not(.catalog):not(.icon-column) {
 .blob-3 {
   width: 45%;
   height: 45%;
-  background: #54E2DC;
   top: 30%;
   right: -15%;
   animation: blob-move-3 26s ease-in-out infinite;
@@ -149,7 +156,6 @@ main > *:not(.catalog):not(.icon-column) {
 .blob-4 {
   width: 40%;
   height: 40%;
-  background: #D979FF;
   bottom: 20%;
   left: -10%;
   animation: blob-move-4 20s ease-in-out infinite;
@@ -419,13 +425,55 @@ main > *:not(.catalog):not(.icon-column) {
 #keydraw .card-btn { background: #fff; color: #444; }
 #shaperino .card-btn { background: #444; color: #fff; }
 #micropigs .card-btn { background: #ff2e7e; color: #000; border-radius: 0; }
+/* The button sits in the card's bottom-right corner; on a small card
+   (480px or less) it goes back under the text. Extravagaria's, Yarda's and
+   Cadavra's text takes only the left half of the card, so their corner is
+   a half further out. */
+.card-btn {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+}
+.card--feature .card-btn { right: 32px; bottom: 28px; }
+@container (min-width: 481px) {
+  #extravagaria .card-btn,
+  #yarda .card-btn,
+  #cadavra .card-btn { right: calc(24px - 100%); }
+}
+@container (max-width: 480px) {
+  .card-inner .card-btn,
+  .card--feature .card-inner .card-btn {
+    position: relative;
+    right: auto;
+    bottom: auto;
+  }
+}
+
+#abesmith .card-btn { background: #6cf500; color: #000; }
+#voidjunker .card-btn { background: #e8431f; color: #fff; }
+#dejanuit .card-btn { background: #ffd23f; color: #1a1208; }
+#burglarize .card-btn { background: #cfd6d1; color: #000; }
+#mindvalley .card-btn { background: #fff; color: #141c48; }
+
+/* Playdate: one button for all its cards, in the yellow of their frame,
+   black text, the system's rounded corners. */
+#shipshape .card-btn,
+#quattro .card-btn,
+#lonearrow .card-btn,
+#tg4pd .card-btn {
+  background: #ffc833;
+  color: #000;
+  border-radius: 6px;
+  font-weight: 700;
+}
 
 /* Micropigs: the game's own pink dot grid, with a crowd of pigs flying
    bottom right, and the logo, both in the game's fine look (hard pixels of 1
    device pixel), at 2x, shown at half size. The pigs: micropigs'
    lab/scripts/flying-pigs.html; the logo is the game's own img/logo.png. */
 #micropigs {
-  background: #ffe1ec radial-gradient(circle, rgba(0,0,0,.18) 1px, transparent 1.5px) 0 0 / 12px 12px;
+  /* Anchored top right, as the clips have it baked in. */
+  background: #ffe1ec radial-gradient(circle, rgba(0,0,0,.18) 1px, transparent 1.5px) right top / 12px 12px;
 }
 .micropigs-pigs {
   position: absolute;
@@ -443,10 +491,16 @@ main > *:not(.catalog):not(.icon-column) {
   image-rendering: pixelated;
 }
 #micropigs .card-desc { color: #6e1238; max-width: min(340px, 38%); }
-/* Narrow (the card's own width; it is its own container): the pigs shift
-   right, and the logo and the button share one row over the crowd's bottom. */
+/* The smaller crowd, for a half-row card: 420 x 220, top right. */
+.micropigs-pigs--half { display: none; width: 420px; }
+/* Half a row (the card's own width; it is its own container). */
 @container (max-width: 860px) {
-  .micropigs-pigs { right: -40px; }
+  .micropigs-pigs { display: none; }
+  .micropigs-pigs--half { display: block; }
+  #micropigs .card-desc { max-width: 240px; }
+}
+/* Phone: the logo and the button share one row over the crowd's bottom. */
+@container (max-width: 480px) {
   #micropigs .card-inner { flex-direction: row; align-items: flex-end; justify-content: space-between; padding: 20px; }
   .micropigs-logo { width: min(172px, 48cqw); }
   #micropigs .card-desc { display: none; }
@@ -475,18 +529,24 @@ main > *:not(.catalog):not(.icon-column) {
   border-radius: 8px;
   box-shadow: 0 4px 20px rgba(0,0,0,0.5);
   pointer-events: none;
+  container-type: size;
 }
 
+/* Each screenshot at the box's width, panned from its top to its bottom
+   by a transform (100cqh is the box's height), so the compositor moves it
+   and nothing is repainted. */
 .worldr-screenshots img {
   position: absolute;
-  inset: 0;
+  left: 0;
+  top: 0;
   width: 100%;
-  height: 100%;
+  height: auto;
+  min-height: 100%;
   object-fit: cover;
-  object-position: center top;
   filter: brightness(1.3) saturate(1.1);
   opacity: 0;
   animation: worldr-fade 36s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
 .worldr-screenshots img:nth-child(1) { animation-delay: 0s; }
@@ -500,13 +560,12 @@ main > *:not(.catalog):not(.icon-column) {
    Each visible ~18.6% = 6.7s, overlapping ~2% with neighbours
    so the box is never empty. */
 @keyframes worldr-fade {
-  0%            { opacity: 0; object-position: center top; }
-  1.4%          { opacity: 1; object-position: center top; }
-  15.3%         { opacity: 1; object-position: center bottom; }
-  18.6%         { opacity: 0; object-position: center bottom; }
-  18.7%, 100%   { opacity: 0; object-position: center top; }
+  0%            { opacity: 0; transform: none; }
+  1.4%          { opacity: 1; transform: none; }
+  15.3%         { opacity: 1; transform: translateY(calc(100cqh - 100%)); }
+  18.6%         { opacity: 0; transform: translateY(calc(100cqh - 100%)); }
+  18.7%, 100%   { opacity: 0; transform: none; }
 }
-
 
 
 #atlas {
@@ -882,26 +941,16 @@ main > *:not(.catalog):not(.icon-column) {
   mix-blend-mode: multiply;
 }
 
+/* The portrait: the engraving's ink alone (img/cadavra/ink-N.webp, made
+   from the portraits with the paper keyed out to full transparency) as a
+   mask over the name's colour, so there is no square to show, ever. */
 .cadavra-float-portrait {
-  position: relative;
+  display: block;
   width: 48px;
   height: 48px;
   flex-shrink: 0;
-}
-
-.cadavra-float-portrait img {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  mix-blend-mode: multiply;
-  filter: brightness(1.4) contrast(1.1);
-}
-
-.cadavra-float-overlay {
-  position: absolute;
-  inset: 0;
-  mix-blend-mode: lighten;
+  -webkit-mask-size: cover;
+  mask-size: cover;
 }
 
 .cadavra-float-text {
@@ -914,11 +963,11 @@ main > *:not(.catalog):not(.icon-column) {
   font-weight: 700;
 }
 
-.cadavra-float--a { animation: cadavra-a 137s linear infinite; }
-.cadavra-float--b { animation: cadavra-b 163s linear infinite; }
-.cadavra-float--c { animation: cadavra-c 181s linear infinite; }
-.cadavra-float--d { animation: cadavra-d 149s linear infinite; }
-.cadavra-float--e { animation: cadavra-e 197s linear infinite; }
+.cadavra-float--a { animation: cadavra-a 34s linear infinite; }
+.cadavra-float--b { animation: cadavra-b 41s linear infinite; }
+.cadavra-float--c { animation: cadavra-c 45s linear infinite; }
+.cadavra-float--d { animation: cadavra-d 37s linear infinite; }
+.cadavra-float--e { animation: cadavra-e 49s linear infinite; }
 
 @keyframes cadavra-a {
   0%   { transform: scale(0.42) translate(0, 0);             opacity: 0.10; }
@@ -977,6 +1026,112 @@ main > *:not(.catalog):not(.icon-column) {
 
 /* ---- Void Junker ---- */
 
+/* WinLight: the night of its own page (winlight.hijinks.uno), its seven inks
+   above the name, and a screenshot marked up the way the app marks one (the
+   comment in Home.astro) with the app icon in front. */
+#winlight {
+  background:
+    radial-gradient(60% 90% at 78% 50%, rgba(56, 189, 248, 0.10), transparent 70%),
+    var(--grain), #0d0f14;
+  color: #f8fafc;
+}
+
+/* Only the space right of the text (500px), and 90px short of the right edge
+   so the icon covers the window's corner, not the loop: on a narrower card the
+   window is cropped from the left (xMaxYMid slice) and fades in, never laid
+   under the words. */
+.winlight-window {
+  position: absolute;
+  top: 0;
+  right: 90px;
+  height: 100%;
+  width: min(460px, 100% - 590px);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%);
+  mask-image: linear-gradient(90deg, transparent, #000 14%);
+  pointer-events: none;
+}
+
+.ww-frame { fill: #14171d; stroke: #2a303c; }
+.ww-bar { fill: #1b1e26; }
+.ww-side { fill: #181b22; }
+.ww-tile { fill: #1b1e26; }
+.ww-dim rect { fill: #2a303c; }
+.ww-num rect { fill: #475569; }
+.ww-grid { fill: none; stroke: #232733; }
+.ww-area { fill: rgba(56, 189, 248, 0.10); }
+.ww-line { fill: none; stroke: #38bdf8; stroke-width: 2; stroke-linejoin: round; }
+.ww-ink { opacity: 0.55; }
+.ww-ink path { fill: none; stroke-width: 12; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The app icon, in front of the screenshot's bottom-right corner. */
+.winlight-icon {
+  position: absolute;
+  right: 22px;
+  bottom: 14px;
+  width: 160px;
+  height: 160px;
+  filter: drop-shadow(0 14px 32px rgba(0, 0, 0, 0.6));
+  pointer-events: none;
+}
+
+.winlight-logo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.winlight-logo strong {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, system-ui, sans-serif;
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+/* Its seven inks, as above the title on its own page. */
+.winlight-swatches {
+  display: flex;
+  gap: 6px;
+}
+
+.winlight-swatches i {
+  width: 22px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--c);
+}
+
+.winlight-swatches i:nth-child(1) { --c: #ffe600; }
+.winlight-swatches i:nth-child(2) { --c: #ff3b5c; }
+.winlight-swatches i:nth-child(3) { --c: #00d4ff; }
+.winlight-swatches i:nth-child(4) { --c: #39e65c; }
+.winlight-swatches i:nth-child(5) { --c: #ff9100; }
+.winlight-swatches i:nth-child(6) { --c: #b366ff; }
+.winlight-swatches i:nth-child(7) { --c: #ff00ff; }
+
+#winlight .card-desc {
+  color: #94a3b8;
+  max-width: 440px;
+}
+
+#winlight .card-btn {
+  background: #2563eb;
+  color: #fff;
+}
+
+/* Half a row: the window and the icon smaller, in the room the short
+   tagline leaves. */
+@container (max-width: 860px) {
+  .winlight-window { right: 64px; width: min(460px, 100% - 320px); }
+  .winlight-icon { right: 18px; top: 16px; bottom: auto; width: 96px; height: 96px; }
+}
+
+/* On a phone the art goes and the text has the card. */
+@container (max-width: 480px) {
+  .winlight-window,
+  .winlight-icon { display: none; }
+}
+
 /* Mind Valley: navy, its app icon and logotype, and its promo video's asterisks and
    sunbursts on the right (pattern shared with feedback.hijinks.uno). */
 #mindvalley {
@@ -993,15 +1148,17 @@ main > *:not(.catalog):not(.icon-column) {
   color: #c9cdf0;
 }
 
+/* The pattern, composed for the card (card-pattern.svg): 300 x 220 at the
+   right, its motifs clear of the text and the button. */
 .mindvalley-pattern {
   position: absolute;
-  top: 50%;
-  right: 24px;
-  height: 340px;
-  width: auto;
-  transform: translateY(-50%);
+  top: 0;
+  right: 0;
+  width: 300px;
+  height: 220px;
   pointer-events: none;
 }
+#mindvalley .card-desc { max-width: 300px; }
 
 #voidjunker {
   background-color: #05070c;
@@ -1031,6 +1188,17 @@ main > *:not(.catalog):not(.icon-column) {
   pointer-events: none;
 }
 
+/* Half a row: the art (sky and ship together, so they stay registered)
+   shows its left end and moves 50px right, so the ship clears the
+   wordmark; the left fades to the card's black over the sky's edge. */
+@container (max-width: 700px) {
+  .voidjunker-sky,
+  .voidjunker-ship { object-position: 0% center; transform: translateX(50px); }
+  #voidjunker .card-inner {
+    background: linear-gradient(90deg, #05070c 0, #05070c 50px, rgba(5, 7, 12, 0.6) 150px, transparent 280px);
+  }
+}
+
 /* The wordmark is pixel art baked at exactly 240x109, one art pixel per CSS
    pixel, and shown at that size: crisp at 1x, and doubled exactly on a 2x
    screen. Any other size would scale it, and scaled pixel art is blurred or
@@ -1046,8 +1214,7 @@ main > *:not(.catalog):not(.icon-column) {
    Catalog feature art: brick wall built from the art's own clean courses
    (a seamless 225px repeat), the conveyor belt drawn new for the itch cover
    (its last 10px are its shadow on the wall), and the sign on its posts,
-   which run off the card's top and bottom. The sign sits high so its plate
-   clears the badges. */
+   which run off the card's top and bottom. Its plate is about centred. */
 #shipshape {
   background: #5e2a26;
 }
@@ -1055,8 +1222,8 @@ main > *:not(.catalog):not(.icon-column) {
 .shipshape-wall {
   position: absolute;
   inset: 0;
-  background: url('/img/shipshape/photo-wall.jpg') left top / 225px 220px repeat-x;
-  background-image: image-set(url('/img/shipshape/photo-wall.jpg') 1x, url('/img/shipshape/photo-wall@2x.jpg') 2x);
+  background: url('/img/shipshape/photo-wall.webp') left top / 225px 220px repeat-x;
+  background-image: image-set(url('/img/shipshape/photo-wall.webp') 1x, url('/img/shipshape/photo-wall@2x.webp') 2x);
   pointer-events: none;
 }
 
@@ -1072,10 +1239,50 @@ main > *:not(.catalog):not(.icon-column) {
 .shipshape-sign {
   position: absolute;
   left: 11px;
-  top: -69px;
+  top: -45px;
   width: 256px;
   height: 310px;
   z-index: 1;
+}
+
+/* The belt's layers (see Home.astro). The slats scroll a slat (24px) and
+   the shapes' strip a loop (408px) at the same 32px a second, so the shapes
+   sit still on the slats. The surface carries the still's lighting, measured
+   slat by slat, as a fixed gradient over the tile. */
+.shipshape-belt { overflow: hidden; }
+.ss-surface {
+  position: absolute;
+  left: 20px;
+  top: 0;
+  width: 130px;
+  height: 220px;
+  background-image:
+    linear-gradient(rgba(0,0,0,0.256) 0px, rgba(0,0,0,0.245) 4px, rgba(0,0,0,0.181) 28px, rgba(0,0,0,0.118) 52px, rgba(0,0,0,0.055) 76px, rgba(0,0,0,0) 100px, rgba(0,0,0,0.031) 124px, rgba(0,0,0,0.060) 148px, rgba(0,0,0,0.102) 172px, rgba(0,0,0,0.139) 196px, rgba(0,0,0,0.176) 220px),
+    image-set(url('/img/shipshape/belt-surface.png') 1x, url('/img/shipshape/belt-surface@2x.png') 2x);
+  background-size: 100% 100%, 130px 24px;
+  background-repeat: no-repeat, repeat-y;
+  background-position: 0 0, 0 11px;
+  animation: ss-belt 0.75s linear infinite;
+}
+@keyframes ss-belt {
+  from { background-position: 0 0, 0 11px; }
+  to   { background-position: 0 0, 0 35px; }
+}
+.ss-strip { position: absolute; inset: 0; animation: ss-ride 12.75s linear infinite; }
+@keyframes ss-ride { to { transform: translateY(408px); } }
+.ss-strip img, .ss-frame { position: absolute; display: block; max-width: none; }
+.ss-tray     { left: 23px; width: 124px; height: 135px; }
+.ss-triangle { left: 22px; width: 128px; height: 127px; }
+.ss-circle   { left: 20px; width: 128px; height: 140px; }
+.ss-tray.a     { top: -88px; }   .ss-tray.b     { top: -496px; }
+.ss-triangle.a { top: 52px; }    .ss-triangle.b { top: -356px; }
+.ss-circle.a   { top: 182px; }   .ss-circle.b   { top: -226px; }
+.ss-frame { inset: 0; width: 180px; height: 220px; }
+
+/* Half a row or wider: the sign and the belt a little in from the edges. */
+@container (min-width: 520px) {
+  .shipshape-sign { left: calc(25% - 113px); }
+  .shipshape-belt { right: auto; left: calc(75% - 62px); }
 }
 
 /* On a phone card the belt only peeks in from the right edge. */
@@ -1083,79 +1290,6 @@ main > *:not(.catalog):not(.icon-column) {
   .shipshape-belt {
     right: auto;
     left: 262px;
-  }
-}
-
-/* ---- Store badges ----
-   The row of store badges on a game card (Void Junker, Ship Shape), at the
-   itch badge's size. The Steam badge is drawn on the itch badge's grid
-   (same 740x228 box, radius, icon slot and text column), so a pair matches
-   side by side and stacked. */
-.store-badges {
-  position: absolute;
-  right: 24px;
-  bottom: 24px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 10px;
-  z-index: 3;
-}
-
-.store-badges a {
-  display: block;
-}
-
-.store-badges img {
-  display: block;
-  height: 36px;
-  width: auto;
-}
-
-.card--feature .store-badges {
-  right: 32px;
-  bottom: 28px;
-  gap: 12px;
-}
-
-.card--feature .store-badges img {
-  height: 42px;
-}
-
-/* Below a ~600px full-row card (feature or wide) its logo and the badges
-   would meet in the bottom row, so the badges move to the opposite corner
-   rather than shrinking; on the smallest cards a pair packs tighter. */
-@container (max-width: 600px) {
-  .card--feature .store-badges {
-    top: 28px;
-    bottom: auto;
-    left: 32px;
-    right: 32px;
-    justify-content: flex-start;
-  }
-
-  /* 16px: on a 220px card Void Junker's wordmark starts 54px down. */
-  .card--wide .store-badges {
-    top: 16px;
-    bottom: auto;
-    left: 28px;
-    right: 28px;
-    justify-content: flex-start;
-  }
-}
-
-@container (max-width: 360px) {
-  .store-badges {
-    gap: 8px;
-  }
-
-  .card--feature .store-badges {
-    left: 20px;
-    right: 20px;
-  }
-
-  .card--feature .store-badges img {
-    height: 36px;
   }
 }
 
@@ -1205,7 +1339,7 @@ main > *:not(.catalog):not(.icon-column) {
 }
 
 .cadavra-floaters {
-  left: 48%;
+  left: 44%;
 }
 
 /* Cadavra's names, smaller for the half card they float in. */
@@ -1218,21 +1352,27 @@ main > *:not(.catalog):not(.icon-column) {
   height: 34px;
 }
 
+/* Half a row: Worldr's screenshot smaller and at the top, clear of the
+   text and of the button in the corner. */
+@container (max-width: 860px) {
+  .worldr-screenshots { width: 40%; top: 24px; transform: none; }
+}
+
 /* Worldr's screenshots and Keydraw's drawing need the card's right half;
    on a phone card they would sit under the text, so they go. */
-@container (max-width: 600px) {
+@container (max-width: 480px) {
   .worldr-screenshots {
     display: none;
   }
 }
 
-@container (max-width: 420px) {
+@container (max-width: 380px) {
   #keydraw .card-bgimg {
     display: none;
   }
 }
 
-@container (max-width: 420px) {
+@container (max-width: 380px) {
   #extravagaria .card-inner,
   #yarda .card-inner,
   #cadavra .card-inner {
@@ -1318,6 +1458,57 @@ main > *:not(.catalog):not(.icon-column) {
   height: 62px;
   image-rendering: pixelated;
   z-index: 1;
+}
+
+/* Over the wordmark, live, the Playdate launcher card's 5 s loop (the
+   game's title.lua, 20 fps): the Q's pupil swings as the card rocks one way
+   at 0.1 s and back at 2.8 s, and the O blinks at 2.1 s. A sheet of its 14
+   distinct frames, 7 to a row, the first the wordmark itself.
+   tools/clips/quattro/card. */
+.quattro-blink {
+  position: absolute;
+  left: calc(50% - 152px);
+  top: 69px;
+  width: 301px;
+  height: 62px;
+  background: image-set(url('/img/quattro/logo-card.png') 1x, url('/img/quattro/logo-card@2x.png') 2x) 0 0 / 2107px 124px no-repeat;
+  image-rendering: pixelated;
+  z-index: 1;
+  pointer-events: none;
+  animation: quattro-card 5s step-end infinite;
+}
+@keyframes quattro-card {
+  0% { background-position: 0px 0px; }
+  5% { background-position: -301px 0px; }
+  6% { background-position: -602px 0px; }
+  8% { background-position: -903px 0px; }
+  9% { background-position: -1204px 0px; }
+  10% { background-position: -1505px 0px; }
+  11% { background-position: -1806px 0px; }
+  12% { background-position: -1505px 0px; }
+  13% { background-position: -1204px 0px; }
+  14% { background-position: -903px 0px; }
+  15% { background-position: -602px 0px; }
+  16% { background-position: -301px 0px; }
+  17% { background-position: 0px 0px; }
+  18% { background-position: 0px -62px; }
+  25% { background-position: 0px 0px; }
+  42% { background-position: -301px -62px; }
+  43% { background-position: -602px -62px; }
+  45% { background-position: -301px -62px; }
+  46% { background-position: 0px 0px; }
+  59% { background-position: 0px -62px; }
+  61% { background-position: -903px -62px; }
+  62% { background-position: -1204px -62px; }
+  63% { background-position: -1505px -62px; }
+  67% { background-position: -1204px -62px; }
+  68% { background-position: -1806px -62px; }
+  69% { background-position: -903px -62px; }
+  70% { background-position: 0px -62px; }
+  71% { background-position: 0px 0px; }
+  72% { background-position: -301px 0px; }
+  79% { background-position: 0px 0px; }
+  100% { background-position: 0 0; }
 }
 
 /* ---- TG4PD ----
@@ -1681,6 +1872,7 @@ footer {
   }
 
   .voidjunker-ship,
+  .voidjunker-clip,
   .mindvalley-pattern {
     display: none;
   }
@@ -1749,44 +1941,82 @@ footer {
   text-shadow: 0 0 2px #0b0d16, 0 0 8px #0b0d16, 0 0 16px rgba(11, 13, 22, 0.8);
 }
 
-/* Inside, the card is set as Void Junker's (a feature card) is, on a wide
-   card's height: its padding and gap, its 42px badge in its corner, and the
-   badge moving to the top corner once the card is narrow. */
+/* Inside, the card is set as a feature card is, on a wide card's height:
+   its padding and gap. */
 #dejanuit .card-inner {
   padding: 28px 32px;
   gap: 14px;
 }
 
-#dejanuit .store-badges {
-  right: 32px;
-  bottom: 28px;
-  gap: 12px;
+
+/* ---- Burglarize ----
+   A night of the game, looping (the comment in Home.astro). The clip is
+   2000 x 440 device px, the wide card at 2x, so on a full-width card it is
+   never scaled; narrower, cover crops it about the burglar.
+   The left is darkened under the words. Under reduced motion the poster
+   stands still in its place. */
+#burglarize {
+  background: #000 url("/img/burglarize/poster.jpg") center / cover no-repeat;
 }
 
-#dejanuit .store-badges img {
-  height: 42px;
+/* Moved a fifth to the right, so the lit room sits clear of the words: the
+   clip's right fifth is dark flat anyway. Narrow, it is centred. */
+.burglarize-heist {
+  position: absolute;
+  top: 0;
+  left: 20%;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
 }
 
-@container (max-width: 600px) {
-  #dejanuit .store-badges {
-    top: 28px;
-    bottom: auto;
-    left: 32px;
-    right: 32px;
-    justify-content: flex-start;
+#burglarize::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.75) 0%, rgba(0, 0, 0, 0.35) 42%, transparent 60%);
+  pointer-events: none;
+}
+
+
+.burglarize-logo {
+  width: 370px;
+  height: 76px;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: left center;
+  image-rendering: pixelated;
+}
+
+#burglarize .card-desc {
+  color: #cfd6d1;
+  text-shadow: 0 0 2px #000, 0 0 8px #000;
+}
+
+/* Set as Déjà Nuit's is: a feature card's padding and gap. */
+#burglarize .card-inner {
+  z-index: 2;
+  padding: 28px 32px;
+  gap: 14px;
+}
+
+
+@container (max-width: 760px) {
+  .burglarize-heist {
+    left: 0;
+  }
+
+  
+
+  /* Half size, still whole device px per logo px on a 2x screen. */
+  .burglarize-logo {
+    width: 185px;
+    height: 38px;
   }
 }
 
-@container (max-width: 360px) {
-  #dejanuit .store-badges {
-    left: 20px;
-    right: 20px;
-  }
-
-  #dejanuit .store-badges img {
-    height: 36px;
-  }
-}
 
 /* ---- Abe Smith ----
    The game's own town at night, drawn by the game itself (its web build,
@@ -1820,11 +2050,21 @@ footer {
 .abesmith-logo {
   width: min(465px, 100%);
   height: auto;
+  /* The tagline is spaced from the logo's baseline, not from its box: the
+     last 20% of the image is only the h's descender (rows 158-195 of 196). */
+  margin-bottom: -20px;
 }
 
 #abesmith .card-desc {
   color: #6cf500;
   text-shadow: 0 0 2px #000, 0 0 8px #000;
+}
+
+/* Half a row: a smaller logo, and the town shown from its left end, so it
+   sits right of the logo. */
+@container (max-width: 700px) {
+  .abesmith-logo { width: min(330px, 100%); margin-bottom: -15px; }
+  .abesmith-town { object-position: 0% center; }
 }
 
 @container (max-width: 600px) {
@@ -2005,7 +2245,7 @@ footer {
 }
 
 /* On the narrowest cards the art goes and the text has the card. */
-@container (max-width: 420px) {
+@container (max-width: 380px) {
   .highducks-panels,
   .pkers-hero {
     display: none;
@@ -2049,4 +2289,143 @@ footer {
   font-weight: 700;
   letter-spacing: -0.01em;
   color: #111;
+}
+
+
+/* ---- Cards that come alive ----
+   A card with data-live moves only while it has the class is-live (hovered
+   or focused; on a touch screen, the card nearest the middle of the screen:
+   src/scripts/card-live.ts). At rest each shows its still. A few keep a
+   cycle going after the pointer leaves, until it comes back round to its
+   still (is-settling). Worldr, Yarda and Extravagaria move all the time. */
+
+.project-card[data-live] :is(.cadavra-float, .ww-ink, .ww-ink path, .tg4pd-cloud, .tg4pd-chat, .mv-star, .mv-burst, .ss-surface, .ss-strip, .atlas-map-bg, .pkers-sky, .pkers-hero, .quattro-blink) {
+  animation-play-state: paused;
+}
+.project-card:is(.is-live, .is-settling) :is(.cadavra-float, .ww-ink, .ww-ink path, .tg4pd-cloud, .tg4pd-chat, .mv-star, .mv-burst, .ss-surface, .ss-strip, .atlas-map-bg, .pkers-sky, .pkers-hero, .quattro-blink) {
+  animation-play-state: running;
+}
+
+/* A clip over a still that isn't its own first frame fades in and out. */
+.card-clip--fade { opacity: 0; transition: opacity 0.3s ease; }
+.card-clip--fade.is-playing { opacity: 1; }
+
+/* Hover: a card that goes somewhere grows a little. */
+.project-card {
+  transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.3, 1), box-shadow 0.25s ease;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .project-card:has(> .card-link):is(:hover, :has(> .card-link:focus-visible)) {
+    transform: scale(1.025);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+    z-index: 3;
+  }
+}
+
+/* WinLight: the marks wiped and drawn again, one by one, the way you'd mark
+   a screenshot; the cycle starts and ends on the marks as they rest. */
+.ww-ink { animation: wl-ink 6s linear infinite; }
+.ww-ink path { stroke-dasharray: 1 1.2; }
+.ww-ink-1 { animation: wl-ink-1 6s linear infinite; }
+.ww-ink-2 { animation: wl-ink-2 6s linear infinite; }
+.ww-ink-3 { animation: wl-ink-3 6s linear infinite; }
+.ww-ink-4 { animation: wl-ink-4 6s linear infinite; }
+@keyframes wl-ink {
+  0%, 10% { opacity: 0.55; }
+  17%, 18% { opacity: 0; }
+  18.5%, 100% { opacity: 0.55; }
+}
+/* A hidden stroke's dash lies wholly before the path's start (offset 1.1,
+   the gap 1.2), so not even its round cap shows; drawing starts fast, so
+   the cap never stands alone as a dot. */
+@keyframes wl-ink-1 { 0%, 17% { stroke-dashoffset: 0; } 17.5%, 20% { stroke-dashoffset: 1.1; animation-timing-function: cubic-bezier(0.3, 0.7, 0.4, 1); } 36%, 100% { stroke-dashoffset: 0; } }
+@keyframes wl-ink-2 { 0%, 17% { stroke-dashoffset: 0; } 17.5%, 40% { stroke-dashoffset: 1.1; animation-timing-function: cubic-bezier(0.3, 0.7, 0.4, 1); } 48%, 100% { stroke-dashoffset: 0; } }
+@keyframes wl-ink-3 { 0%, 17% { stroke-dashoffset: 0; } 17.5%, 52% { stroke-dashoffset: 1.1; animation-timing-function: cubic-bezier(0.3, 0.7, 0.4, 1); } 60%, 100% { stroke-dashoffset: 0; } }
+@keyframes wl-ink-4 { 0%, 17% { stroke-dashoffset: 0; } 17.5%, 64% { stroke-dashoffset: 1.1; animation-timing-function: cubic-bezier(0.3, 0.7, 0.4, 1); } 74%, 100% { stroke-dashoffset: 0; } }
+
+/* TG4PD: the cloud bank drifts, a game pixel (1.5px) at a step, and the
+   two bubbles arrive in turn, as a chat does. */
+.tg4pd-cloud { animation: tg-cloud 4.8s steps(48) infinite; }
+@keyframes tg-cloud { to { background-position: -72px bottom; } }
+.tg4pd-chat--1 { clip-path: inset(0 0 57% 0); }
+.tg4pd-chat--2 { clip-path: inset(43% 0 0 0); }
+.tg4pd-chat--1 { animation: tg-chat 5s steps(1) infinite; }
+.tg4pd-chat--2 { animation: tg-chat-2 5s steps(1) infinite; }
+@keyframes tg-chat {
+  0%, 10% { opacity: 1; transform: none; }
+  12% { opacity: 0; }
+  30% { opacity: 1; transform: translateY(6px); }
+  32%, 100% { opacity: 1; transform: none; }
+}
+@keyframes tg-chat-2 {
+  0%, 10% { opacity: 1; transform: none; }
+  12% { opacity: 0; }
+  56% { opacity: 1; transform: translateY(6px); }
+  58%, 100% { opacity: 1; transform: none; }
+}
+
+/* Redattolo: the blacked-out word is revealed, and blacked out again. */
+#redattolo .redacted {
+  background: linear-gradient(#000, #000) right / 100% 100% no-repeat;
+  transition: background-size 0.45s ease, color 0.3s ease;
+}
+#redattolo.is-live .redacted {
+  background-size: 0% 100%;
+  color: #4a5568;
+  transition-delay: 0.1s;
+}
+
+/* Mind Valley: the asterisks turn, the sunbursts pulse. */
+.mv-star, .mv-burst { transform-box: fill-box; transform-origin: center; }
+.mv-star { animation: mv-turn 12s linear infinite; }
+.mv-star:nth-of-type(odd) { animation-direction: reverse; animation-duration: 16s; }
+.mv-burst { animation: mv-pulse 3s ease-in-out infinite; }
+@keyframes mv-turn { to { transform: rotate(360deg); } }
+@keyframes mv-pulse { 0%, 100% { transform: none; } 50% { transform: scale(1.12) rotate(8deg); } }
+
+/* HIGHDUCKS: the three comics fan out. */
+.highducks-panel { transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.3, 1.2); }
+#highducks.is-live .highducks-panel:nth-child(1) { transform: translate(-16px, -18px) rotate(-10deg); }
+#highducks.is-live .highducks-panel:nth-child(2) { transform: translateY(4px) scale(1.04); }
+#highducks.is-live .highducks-panel:nth-child(3) { transform: translate(16px, -10px) rotate(10deg); }
+
+/* Keydraw: drawn again as the game draws (the script in Home.astro): its
+   keyboard over the grid, a key lit as it's pressed, in the colour it
+   paints. At rest the keyboard is hidden. */
+.kd-cells rect { stroke: #555; stroke-width: 1; }
+.kd-cells rect.off { opacity: 0; }
+.kd-kb { opacity: 0; transition: opacity 0.2s, transform 0.12s; --kd-color: #fafafa; }
+.keydraw-drawing.is-drawing .kd-kb { opacity: 1; }
+.kd-key rect { fill: transparent; stroke: var(--kd-color); stroke-width: 0.8; transition: fill 0.12s; }
+.kd-key text { fill: var(--kd-color); font: 600 5.5px 'Roboto Mono', ui-monospace, monospace; text-anchor: middle; dominant-baseline: central; text-transform: uppercase; }
+.kd-key.down rect { fill: var(--kd-color); }
+.kd-key.down text { fill: #444; }
+
+/* Atlas Mundi: the map is explored, zooming in on Europe and Africa, across
+   to Asia, and back out to the world, where it rests. */
+.atlas-map-bg { animation: atlas-explore 14s ease-in-out infinite; }
+@keyframes atlas-explore {
+  0%, 4% { transform: none; }
+  30% { transform: scale(1.7) translate(-4%, 6%); }
+  55% { transform: scale(1.7) translate(-20%, 2%); }
+  80% { transform: scale(1.35) translate(-10%, -6%); }
+  96%, 100% { transform: none; }
+}
+
+/* Pkers: the stars stream past in their three layers, each over its own
+   tile, and PK rides the lightning. */
+.pkers-sky { animation: pkers-stars 60s linear infinite; }
+@keyframes pkers-stars {
+  to { background-position: -1945px 0, -1226px 0, calc(200px - 947px) 90px, center 30%, 0 0; }
+}
+.pkers-hero { animation: pkers-ride 3.2s ease-in-out infinite; }
+@keyframes pkers-ride {
+  0%, 100% { transform: none; filter: none; }
+  25% { filter: brightness(1.18) drop-shadow(0 0 10px rgba(120, 220, 255, 0.55)); }
+  50% { transform: translate(-3px, -5px) rotate(-0.8deg); filter: none; }
+  60% { filter: brightness(1.1) drop-shadow(0 0 6px rgba(120, 220, 255, 0.4)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-card { transition: none; }
 }

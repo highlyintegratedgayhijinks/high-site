@@ -1,0 +1,186 @@
+<!doctype html>
+<!--
+  Ship Shape card, alive: the belt runs and the shapes ride down it.
+  CSS layers only (no clip). The card's CSS is copied from
+  ~/htdocs/high/src/styles/global.css ("Ship Shape"), with the belt <img>
+  replaced by four layers in a .shipshape-belt box of the same size and place:
+
+    .ss-surface  the slats: belt-surface.png repeating down, scrolled by
+                 background-position, under a fixed gradient of black that
+                 gives back the still's lighting (brighter in the middle)
+    .ss-shapes   tray, triangle and circle on one strip, moved by transform
+                 at the same speed (two copies of the three, one cycle apart)
+    .ss-frame    rails, rivets and the belt's shadow on the wall, fixed
+
+  At rest (paused at time 0) the layers equal belt-still.png exactly.
+  As on the site, it moves only while the card has .is-live.
+
+  ?live      every card live from the start
+  ?still     the new static still (belt-still.png), which is frame 0
+  ?old       the site's card as it is now (belt.png, old placement)
+  ?speed=N   CSS px per second (default 32)
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Ship Shape card: belt demo</title>
+<style>
+  body { margin: 0; padding: 24px; background: #f4f1ea; font-family: system-ui, sans-serif; color: #222; }
+  h2 { font-size: 13px; font-weight: 600; margin: 18px 0 6px; color: #666; }
+  .cards { display: flex; flex-direction: column; gap: 6px; }
+
+  /* ---- from global.css: the card ---- */
+  .project-card { position: relative; overflow: hidden; height: 220px; display: flex; align-items: center; justify-content: center; min-width: 0; container-type: inline-size; }
+  .card-btn { display: inline-flex; align-items: center; gap: 6px; font-family: "Space Grotesk", sans-serif; font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 4px; cursor: pointer; z-index: 2; position: absolute; right: 24px; bottom: 24px; }
+  #shipshape .card-btn, .ss-card .card-btn { background: #fff; color: #000; border: 2px solid #000; border-radius: 6px; padding: 4px 12px; font-weight: 700; }
+
+  /* ---- from global.css: Ship Shape ---- */
+  .ss-card { background: #5e2a26; }
+  .shipshape-wall {
+    position: absolute;
+    inset: 0;
+    background: url('site/photo-wall.jpg') left top / 225px 220px repeat-x;
+    background-image: image-set(url('site/photo-wall.jpg') 1x, url('site/photo-wall@2x.jpg') 2x);
+    pointer-events: none;
+  }
+  .shipshape-belt {
+    position: absolute;
+    top: 0;
+    right: 4px;
+    width: 180px;
+    height: 220px;
+    pointer-events: none;
+  }
+  .shipshape-sign {
+    position: absolute;
+    left: 11px;
+    top: -69px;
+    width: 256px;
+    height: 310px;
+    z-index: 1;
+  }
+  @container (max-width: 420px) {
+    .shipshape-belt { right: auto; left: 262px; }
+  }
+  /* new placement on cards at least 520px wide: sign and belt about the middle */
+  @container (min-width: 520px) {
+    .shipshape-sign { left: calc(50% - 238px); top: -45px; }
+    .shipshape-belt { right: auto; left: calc(50% + 58px); top: 0; }
+  }
+
+  /* ---- new: the belt in layers ----
+     Speed in CSS px per second. The shapes ride at one even pitch, 136px
+     centre to centre; three of them make the loop, 408px = 17 slats of 24px,
+     and both loops run at the same speed, so they stay locked together. */
+  .ss-card { --ss-speed: 32; }
+  .shipshape-belt { overflow: hidden; }
+  .ss-surface {
+    position: absolute;
+    left: 20px;
+    top: 0;
+    width: 130px;
+    height: 220px;
+    /* the still's lighting, measured slat by slat (scripts/belt.js) */
+    background-image:
+      linear-gradient(rgba(0,0,0,0.256) 0px, rgba(0,0,0,0.245) 4px, rgba(0,0,0,0.181) 28px, rgba(0,0,0,0.118) 52px, rgba(0,0,0,0.055) 76px, rgba(0,0,0,0) 100px, rgba(0,0,0,0.031) 124px, rgba(0,0,0,0.060) 148px, rgba(0,0,0,0.102) 172px, rgba(0,0,0,0.139) 196px, rgba(0,0,0,0.176) 220px),
+      url('assets/belt-surface.png');
+    background-image:
+      linear-gradient(rgba(0,0,0,0.256) 0px, rgba(0,0,0,0.245) 4px, rgba(0,0,0,0.181) 28px, rgba(0,0,0,0.118) 52px, rgba(0,0,0,0.055) 76px, rgba(0,0,0,0) 100px, rgba(0,0,0,0.031) 124px, rgba(0,0,0,0.060) 148px, rgba(0,0,0,0.102) 172px, rgba(0,0,0,0.139) 196px, rgba(0,0,0,0.176) 220px),
+      image-set(url('assets/belt-surface.png') 1x, url('assets/belt-surface@2x.png') 2x);
+    background-size: 100% 100%, 130px 24px;
+    background-repeat: no-repeat, repeat-y;
+    /* 11px: the tile starts at row 155 of the still, 155 mod 24 = 11 */
+    background-position: 0 0, 0 11px;
+    animation: ss-belt calc(24s / var(--ss-speed)) linear infinite;
+  }
+  @keyframes ss-belt {
+    from { background-position: 0 0, 0 11px; }
+    to   { background-position: 0 0, 0 35px; }
+  }
+  .ss-strip {
+    position: absolute;
+    inset: 0;
+    animation: ss-ride calc(408s / var(--ss-speed)) linear infinite;
+  }
+  @keyframes ss-ride {
+    from { transform: translateY(0); }
+    to   { transform: translateY(408px); }
+  }
+  .ss-strip img { position: absolute; display: block; }
+  /* frame 0: the triangle whole in the middle of the belt, the tray entering
+     above and the circle leaving below, centres 136px apart (centres at
+     -26.5, 109.6, 246 CSS px; the sprites on whole px), and one loop up */
+  .ss-tray     { left: 23px; width: 124px; height: 135px; }
+  .ss-triangle { left: 22px; width: 128px; height: 127px; }
+  .ss-circle   { left: 20px; width: 128px; height: 140px; }
+  .ss-tray.a     { top: -88px; }   .ss-tray.b     { top: -496px; }
+  .ss-triangle.a { top: 52px; }    .ss-triangle.b { top: -356px; }
+  .ss-circle.a   { top: 182px; }   .ss-circle.b   { top: -226px; }
+  .ss-frame { position: absolute; inset: 0; width: 180px; height: 220px; }
+
+  /* As the site does: still at rest, moving while live. */
+  .ss-card .ss-surface, .ss-card .ss-strip { animation-play-state: paused; }
+  .ss-card.is-live .ss-surface, .ss-card.is-live .ss-strip { animation-play-state: running; }
+  @media (prefers-reduced-motion: reduce) {
+    .ss-card .ss-surface, .ss-card .ss-strip { animation: none; }
+  }
+
+  .still-belt, .old-belt { display: none; }
+  .show-still .ss-layers, .show-old .ss-layers { display: none; }
+  .show-still .still-belt, .show-old .old-belt { display: block; }
+  /* the old card as on the site today, for comparison */
+  .show-old .shipshape-sign { left: 11px; top: -69px; }
+  .show-old .shipshape-belt { left: auto; right: 4px; }
+  @container (max-width: 420px) { .show-old .shipshape-belt { right: auto; left: 262px; } }
+</style>
+</head>
+<body>
+<template id="card">
+  <div class="project-card ss-card">
+    <div class="shipshape-wall" aria-hidden="true"></div>
+    <div class="shipshape-belt ss-layers" aria-hidden="true">
+      <div class="ss-surface"></div>
+      <div class="ss-strip">
+        <img class="ss-tray a" src="assets/tray.png" srcset="assets/tray.png 1x, assets/tray@2x.png 2x" alt="" />
+        <img class="ss-triangle a" src="assets/triangle.png" srcset="assets/triangle.png 1x, assets/triangle@2x.png 2x" alt="" />
+        <img class="ss-circle a" src="assets/circle.png" srcset="assets/circle.png 1x, assets/circle@2x.png 2x" alt="" />
+        <img class="ss-tray b" src="assets/tray.png" srcset="assets/tray.png 1x, assets/tray@2x.png 2x" alt="" />
+        <img class="ss-triangle b" src="assets/triangle.png" srcset="assets/triangle.png 1x, assets/triangle@2x.png 2x" alt="" />
+        <img class="ss-circle b" src="assets/circle.png" srcset="assets/circle.png 1x, assets/circle@2x.png 2x" alt="" />
+      </div>
+      <img class="ss-frame" src="assets/belt-frame.png" srcset="assets/belt-frame.png 1x, assets/belt-frame@2x.png 2x" alt="" />
+    </div>
+    <img class="shipshape-belt still-belt" src="belt-still.png" srcset="belt-still.png 1x, belt-still@2x.png 2x" alt="" />
+    <img class="shipshape-belt old-belt" src="site/belt.png" srcset="site/belt.png 1x, site/belt@2x.png 2x" alt="" />
+    <img class="shipshape-sign" src="site/sign.png" srcset="site/sign.png 1x, site/sign@2x.png 2x" alt="Ship Shape" />
+    <span class="card-btn">Play &rarr;</span>
+  </div>
+</template>
+
+<div class="cards">
+  <h2>Full row, 1000 x 220</h2>
+  <div class="slot" style="width:1000px"></div>
+  <h2>Half row, 525 x 220</h2>
+  <div class="slot" style="width:525px"></div>
+  <h2>Phone, 366 x 220</h2>
+  <div class="slot" style="width:366px"></div>
+</div>
+
+<script>
+  const q = new URLSearchParams(location.search);
+  const tpl = document.getElementById('card');
+  document.querySelectorAll('.slot').forEach((slot) => {
+    const card = tpl.content.firstElementChild.cloneNode(true);
+    if (q.has('still')) card.classList.add('show-still');
+    if (q.has('old')) card.classList.add('show-old');
+    if (q.has('speed')) card.style.setProperty('--ss-speed', q.get('speed'));
+    if (q.has('live')) card.classList.add('is-live');
+    else {
+      card.addEventListener('pointerenter', () => card.classList.add('is-live'));
+      card.addEventListener('pointerleave', () => card.classList.remove('is-live'));
+    }
+    slot.appendChild(card);
+  });
+</script>
+</body>
+</html>

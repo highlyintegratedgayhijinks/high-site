@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; background: #222; display: flex; flex-direction: column; gap: 10px; padding: 10px; }
+  .card { position: relative; overflow: hidden; height: 220px; background: #000; border-radius: 12px; }
+  .card img.still, .card video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; image-rendering: pixelated; }
+  .logo { position: absolute; left: calc(50% - 152px); top: 69px; width: 301px; height: 62px; image-rendering: pixelated; z-index: 1; }
+</style>
+<div class="card" style="width:525px"><video id="v1" muted playsinline src="../quattro.webm"></video><img class="logo" src="../scratch/logo@2x.png"></div>
+<div class="card" style="width:525px"><img class="still" src="../scratch/machine@2x.png"><img class="logo" src="../scratch/logo@2x.png"></div>
+<div class="card" style="width:366px"><video id="v2" muted playsinline src="../quattro.mp4"></video><img class="logo" src="../scratch/logo@2x.png"></div>

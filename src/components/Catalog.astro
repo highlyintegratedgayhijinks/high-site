@@ -1,0 +1,138 @@
+---
+// The catalog. Categories by what a project is, not what it runs
+// on (except Playdate, which is its own world). Two sizes of card, both
+// 220px tall, the height every card's art is placed for: a big one, half
+// the row, and a small one, a third of it; the row is a wrapping flex line,
+// so a row that comes up short stretches its cards to fill it and there are
+// never holes. The cards are Home.astro's, one named slot each.
+//
+// The menu is a rail beside the cards (a bar above them on narrow screens),
+// run by the .catalog / .cat-rail CSS in global.css and the script in
+// Home.astro. It names the categories, so they have no headings of their
+// own.
+import { renderCards } from './catalog';
+
+interface Props {
+  future?: boolean;
+}
+
+const { future = false } = Astro.props;
+
+// b: big (half the row), s: small (a third). Both 220px tall.
+type Tile = [id: string, size: 'b' | 's'];
+
+const cats: { id: string; name: string; short?: string; color: string; ink: string; help?: string; tiles: Tile[] }[] = [
+  {
+    id: 'games', name: 'Games', color: '#E70006', ink: '#fff',
+    tiles: [
+      ['abesmith', 'b'], ['voidjunker', 'b'],
+      ['dejanuit', 'b'], ['burglarize', 'b'],
+      ['micropigs', 'b'], ['corerelay', 'b'],
+      ['station-epsilon', 's'], ['wizards-bay', 's'], ['shipshape-ios', 's'],
+      ['shaperino', 's'], ['iwanttoplaythisgame', 's'],
+    ],
+  },
+  {
+    id: 'playdate', name: 'Playdate', color: '#ffc833', ink: '#000', help: 'https://play.date',
+    tiles: [
+      ['shipshape', 'b'], ['quattro', 'b'], ['lonearrow', 'b'], ['tg4pd', 'b'],
+      ['liljunker', 's'], ['pizzaspin', 's'], ['tinyatlas', 's'],
+      ['elevator', 's'], ['kana', 's'],
+    ],
+  },
+  {
+    id: 'puzzles', name: 'Puzzles and word games', short: 'Puzzles', color: '#54E2DC', ink: '#000',
+    tiles: [['extravagaria', 'b'], ['cadavra', 'b'], ['yarda', 's'], ['redattolo', 's'], ['chromle', 's']],
+  },
+  {
+    id: 'tools', name: 'Tools', color: '#D979FF', ink: '#000',
+    tiles: [['winlight', 'b'], ['worldr', 'b'], ['mindvalley', 's'], ['keydraw', 's'], ['monica', 's']],
+  },
+  {
+    id: 'reference', name: 'Reference', color: '#7f9cf5', ink: '#000',
+    tiles: [['atlas', 's'], ['highducks', 's'], ['pkers', 's'], ['mundialazo', 's'], ['vexillomania', 's']],
+  },
+];
+
+const html = await renderCards(Astro.slots, [...cats.flatMap((c) => c.tiles.map((t) => t[0])), 'newsletter'], future);
+const shown = (c: (typeof cats)[number]) => c.tiles.filter(([id]) => id in html);
+---
+
+<div class="shelf catalog" style={`--rail-n: ${cats.length}`}>
+  <div class="catalog-cards shelf-cards">
+    {cats.map((c, i) => (
+      <section class="cat shelf-cat" id={c.id} aria-label={c.name} style={`--i: ${i}`}>
+        <div class="shelf-grid">
+          {shown(c).map(([id, size]) => (
+            <div class:list={['shelf-tile', size === 'b' && 'shelf-tile--b']}>
+              <Fragment set:html={html[id]} />
+            </div>
+          ))}
+        </div>
+      </section>
+    ))}
+
+    <div class="shelf-grid shelf-last">
+      <div class="shelf-tile shelf-tile--row"><Fragment set:html={html.newsletter} /></div>
+    </div>
+  </div>
+
+  <nav class="cat-rail" aria-label="Categories">
+    {cats.map((c, i) => (
+      <div class="cat-item" style={`--i: ${i}`}>
+        <a class="cat-link" href={`#${c.id}`}>{c.short ?? c.name}</a>
+        {c.help && <sup><a class="cat-help" href={c.help} aria-label={`What is ${c.name}?`}>(?)</a></sup>}
+      </div>
+    ))}
+  </nav>
+</div>
+
+<style is:global>
+  /* The cards take what the rail leaves, up to 1240px (the live page stops
+     them at 1000px), and are the grid's container. */
+  .shelf .shelf-cards {
+    flex: 1 1 auto;
+    max-width: 1240px;
+    container: shelf / inline-size;
+    gap: 28px;
+  }
+
+  .shelf .cat-rail { flex-basis: 130px; }
+
+  .shelf-last { margin-top: 8px; }
+
+  /* Playdate: the cards on a frame of the console's yellow, as before. */
+  .shelf #playdate { background: none; padding: 0; }
+  .shelf #playdate .shelf-grid { background: #ffc833; padding: 12px; }
+
+  /* ---- The grid ----
+     A flex line that wraps: a small card wants a third of the row, a big
+     one half; whatever a row has left over is shared out, so a short row
+     still fills. Every tile is 220px tall, and its card fills it. */
+
+  .shelf-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .shelf-tile {
+    flex: 1 1 calc((100% - 24px) / 3);
+    min-width: 0;
+    min-height: 220px;
+  }
+
+  .shelf-tile--b { flex-basis: calc((100% - 12px) / 2); }
+  .shelf-tile--row { flex-basis: 100%; min-height: 284px; }
+  .shelf-tile > .project-card { height: 100%; }
+
+  /* Narrower: two to a row, big or small. */
+  @container shelf (max-width: 979px) {
+    .shelf-tile { flex-basis: calc((100% - 12px) / 2); }
+  }
+
+  /* Narrow: one to a row. */
+  @container shelf (max-width: 619px) {
+    .shelf-tile { flex-basis: 100%; }
+  }
+</style>

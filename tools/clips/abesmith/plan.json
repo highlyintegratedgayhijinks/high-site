@@ -1,0 +1,29 @@
+{
+ "fps": 30,
+ "pre": 15,
+ "frames": 255,
+ "clip": {
+  "x": 458,
+  "y": 335,
+  "width": 1000,
+  "height": 284
+ },
+ "keys": {
+  "27": "ArrowLeft",
+  "37": "ArrowLeft",
+  "47": "ArrowLeft",
+  "57": "ArrowLeft",
+  "73": "ArrowDown",
+  "83": "ArrowDown",
+  "99": "ArrowRight",
+  "109": "ArrowRight",
+  "119": "ArrowRight",
+  "129": "ArrowRight",
+  "139": "ArrowRight",
+  "149": "ArrowRight",
+  "165": "ArrowUp",
+  "175": "ArrowUp",
+  "191": "ArrowLeft",
+  "201": "ArrowLeft"
+ }
+}

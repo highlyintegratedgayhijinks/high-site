@@ -7,7 +7,10 @@ import Layout from '../layouts/Layout.astro';
 import ProjectCard from './ProjectCard.astro';
 import FutureCard from './FutureCard.astro';
 import NewsletterForm from './NewsletterForm.astro';
+import Catalog from './Catalog.astro';
 import '../styles/global.css';
+import fs from 'node:fs';
+import path from 'node:path';
 
 interface Props {
   future?: boolean;
@@ -15,16 +18,25 @@ interface Props {
 
 const { future = false } = Astro.props;
 
-// The categories, in order: the rail is built from this list, and each
-// section takes its place in the stack (--i) from it.
-const cats: { id: string; name: string; help?: string }[] = [
-  { id: 'desktop-games', name: 'Desktop games' },
-  { id: 'web-games', name: 'Web games' },
-  { id: 'playdate', name: 'Playdate', help: 'https://play.date' },
-  { id: 'web-apps', name: 'Web apps' },
-  { id: 'ios-apps', name: 'iOS apps' },
-];
-const at = (id: string) => cats.findIndex((c) => c.id === id);
+// Two backgrounds drawn inline, so their parts can move when the card comes
+// alive: Mind Valley's pattern (asterisks turn, sunbursts pulse) and
+// Keydraw's drawing (drawn again the way Keydraw draws: see its script).
+const svg = (f: string) => fs.readFileSync(path.join(process.cwd(), 'public/img', f), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+const mindvalleyPattern = svg('mindvalley/card-pattern.svg')
+  .replace('<svg ', '<svg class="mindvalley-pattern" aria-hidden="true" ')
+  .replace(/<path d="([^"]*)"/g, (m, d) => `<path class="${(d.match(/M/g) || []).length > 3 ? 'mv-burst' : 'mv-star'}" d="${d}"`);
+// Keydraw's drawing, a grid of squares of 10.376 x 10.42 from (0.5, 0.5),
+// redrawn as squares that know their column, row and colour; over them the
+// game's keyboard, 7 x 3 keys, each key a square of the grid.
+const KD = { w: 10.376, h: 10.4201 };
+const kdSrc = svg('keydraw-bg.svg');
+const kdCells = [...kdSrc.matchAll(/d="M([\d.]+) ([\d.]+)H([\d.]+)V([\d.]+)H[\d.]+V[\d.]+Z" fill="var\(--fill-0, ([^)]+)\)"/g)]
+  .map(([, , y0, x0, y1, fill]) => ({ x: +x0, y: +y0, h: +y1 - +y0, fill, c: Math.round((+x0 - 0.5) / KD.w), r: Math.round((+y0 - 0.5) / KD.h) }));
+const kdKeys = 'qwertyuasdfghjzxcvbnm';
+const keydrawDrawing = `<svg class="card-bgimg keydraw-drawing" viewBox="${kdSrc.match(/viewBox="([^"]*)"/)![1]}" overflow="visible" aria-hidden="true">`
+  + `<g class="kd-cells">${kdCells.map((k) => `<rect x="${k.x}" y="${k.y}" width="${KD.w}" height="${k.h.toFixed(4)}" fill="${k.fill}" data-c="${k.c}" data-r="${k.r}"/>`).join('')}</g>`
+  + `<g class="kd-kb">${[...kdKeys].map((ch, i) => { const x = 0.5 + (i % 7) * KD.w, y = 0.5 + Math.floor(i / 7) * KD.h; return `<g class="kd-key"><rect x="${x}" y="${y}" width="${KD.w}" height="${KD.h}"/><text x="${x + KD.w / 2}" y="${y + KD.h / 2}">${ch}</text></g>`; }).join('')}</g>`
+  + `</svg>`;
 ---
 
 <Layout>
@@ -873,364 +885,483 @@ const at = (id: string) => cats.findIndex((c) => c.id === id);
       });
     </script>
 
-    <!-- Projects by category, with the category rail beside them (a bar
-         above them on narrow screens). Each label sits level with its
-         category's first card and sticks once it reaches its place in the
-         stack: the categories above stack at the top, the ones below at the
-         bottom. Only shipped projects get a card. -->
-    <div class="catalog" style={`--rail-n: ${cats.length}`}>
-      <div class="catalog-cards">
-        <section class="cat" id="desktop-games" aria-label="Desktop games" style={`--i: ${at('desktop-games')}`}>
-          <div class="cat-grid">
-            <ProjectCard id="abesmith" cover size="feature" href="https://highlyintegratedgayhijink.itch.io/abe-smith">
-              <img class="abesmith-town" slot="bg" src="/img/abesmith/town.png" srcset="/img/abesmith/town.png 1x, /img/abesmith/town@2x.png 2x" width="1000" height="284" alt="" />
-              <div class="card-inner">
-                <img class="abesmith-logo" src="/img/abesmith/logo.png" srcset="/img/abesmith/logo.png 1x, /img/abesmith/logo@2x.png 2x" width="465" height="98" alt="Abe Smith" />
-                <p class="card-desc">What kind of Smith will you become?</p>
-              </div>
-              <div class="store-badges">
-                <a href="https://highlyintegratedgayhijink.itch.io/abe-smith"><img src="/img/badge-itch.svg" alt="Available on itch.io" /></a>
-              </div>
-            </ProjectCard>
+    <!-- The projects, each card once, in a named slot: the catalog component
+         decides where each goes and which show (see catalog.ts for the ones
+         still in the works). They are grouped here as the catalog groups
+         them. -->
+    <Catalog future={future}>
 
-            <ProjectCard id="voidjunker" cover size="wide">
-              <img class="voidjunker-sky" slot="bg" src="/img/voidjunker/card-sky.webp" alt="" />
-              <img class="voidjunker-ship" slot="bg" src="/img/voidjunker/card-ship.webp" alt="" />
-              <div class="card-inner">
-                <img class="voidjunker-logo" src="/img/voidjunker/wordmark.png" width="240" height="109" alt="Void Junker" />
-                <p class="card-desc">These asteroids yearn to be mined...</p>
-              </div>
-              <div class="store-badges">
-                <a href="https://highlyintegratedgayhijink.itch.io/voidjunker"><img src="/img/badge-itch.svg" alt="Available on itch.io" /></a>
-                <a href="https://store.steampowered.com/app/5396740/Void_Junker/"><img src="/img/badge-steam.svg" alt="Wishlist on Steam" /></a>
-              </div>
-            </ProjectCard>
-            {future && (
-              <>
-                <ProjectCard id="dejanuit" cover size="wide">
-                  <img class="dejanuit-street" slot="bg" src="/img/dejanuit/street.webp" srcset="/img/dejanuit/street.webp 1x, /img/dejanuit/street@2x.webp 2x" alt="" />
-                  <div class="card-inner">
-                    <img class="dejanuit-logo" src="/img/dejanuit/logo.png" srcset="/img/dejanuit/logo.png 1x, /img/dejanuit/logo@2x.png 2x" width="228" height="120" alt="Déjà Nuit" />
-                    <p class="card-desc">A whole night in the city, minute by minute.</p>
-                  </div>
-                  {/* A stand-in: there's no itch page yet, so it goes nowhere. */}
-                  <div class="store-badges">
-                    <a href="#dejanuit"><img src="/img/badge-itch.svg" alt="Available on itch.io" /></a>
-                  </div>
-                </ProjectCard>
-                <FutureCard id="station-epsilon" name="Station Epsilon" kind="Desktop game" color="#e0a32a" />
-                <FutureCard id="wizards-bay" name="Wizard's Bay" kind="Desktop game" color="#c8b48c" />
-              </>
-            )}
-          </div>
-        </section>
+      {/* ---- Games ---- */}
 
-        <section class="cat" id="web-games" aria-label="Web games" style={`--i: ${at('web-games')}`}>
-          <div class="cat-grid">
-            {future && (
-              <ProjectCard id="micropigs" cover size="wide" href="https://micropigs.hijinks.uno">
-                <img slot="bg" class="micropigs-pigs" src="/img/micropigs/pigs.png" width="1440" height="440" alt="" loading="lazy" decoding="async" />
-                <div class="card-inner">
-                  <img class="micropigs-logo" src="/img/micropigs/logo.png" width="258" height="59" alt="Micropigs" />
-                  <p class="card-desc">Run a factory of little plastic pigs.</p>
-                  <span class="card-btn">Play &rarr;</span>
-                </div>
-              </ProjectCard>
-            )}
-
-            <ProjectCard id="corerelay" cover href="https://core-relay.hijinks.uno">
-              <img slot="bg" class="card-cover" src="/img/corerelay/bg.png" srcset="/img/corerelay/bg.png 1x, /img/corerelay/bg@2x.png 2x" alt="" />
-              <div class="card-inner">
-                <img class="corerelay-logo" src="/img/corerelay/logo.svg" alt="Core Relay" />
-                <p class="card-desc">Bring all to the Core.</p>
-                <span class="card-btn">Play &rarr;</span>
-              </div>
-            </ProjectCard>
-
-            <ProjectCard id="extravagaria" cover href="https://extravagaria.net">
-              <canvas id="extravagaria-gradient" class="extravagaria-gradient" slot="bg" data-transition-in></canvas>
-              <div class="extravagaria-cards" slot="bg">
-                <img src="/img/extravagaria/card-beexagon.webp" alt="" loading="lazy" decoding="async" />
-                <img src="/img/extravagaria/card-wordoku.webp" alt="" loading="lazy" decoding="async" />
-                <img src="/img/extravagaria/card-shufflind.webp" alt="" loading="lazy" decoding="async" />
-                <img src="/img/extravagaria/card-wisteria.webp" alt="" loading="lazy" decoding="async" />
-                <img src="/img/extravagaria/card-ragaman.webp" alt="" loading="lazy" decoding="async" />
-                <img src="/img/extravagaria/card-impile.webp" alt="" loading="lazy" decoding="async" />
-                <img src="/img/extravagaria/card-conquest.webp" alt="" loading="lazy" decoding="async" />
-              </div>
-              <div class="card-inner">
-                <span class="extravagaria-logo-wrap"><img class="extravagaria-logo" src="/img/extravagaria-logo.svg" alt="Extravagaria" /></span>
-                <p class="card-desc">Puzzle games galore!</p>
-                <span class="card-btn">Play &rarr;</span>
-              </div>
-            </ProjectCard>
-
-            <ProjectCard id="cadavra" cover href="https://cadavra.net">
-              <div class="cadavra-floaters" slot="bg" id="cadavra-floaters"></div>
-              <div class="card-inner">
-                <div class="cadavra-logo-group">
-                  <img class="cadavra-skull" src="/img/cadavra-skull.webp" alt="" />
-                  <span class="cadavra-wordmark">cadavra</span>
-                </div>
-                <p class="card-desc">Write a story with strangers.</p>
-                <span class="card-btn">Welcome &rarr;</span>
-              </div>
-            </ProjectCard>
-
-            <ProjectCard id="yarda" href="https://yarda.io">
-              <div class="yarda-carousel" slot="bg" id="yarda-carousel">
-                <div class="yarda-carousel-track">
-                  <img src="/img/yarda-slide-1.svg" alt="" />
-                  <img src="/img/yarda-preview.svg" alt="" />
-                  <img src="/img/yarda-slide-3.svg" alt="" />
-                  <img src="/img/yarda-slide-4.svg" alt="" />
-                </div>
-                <div class="yarda-dots">
-                  <button class="yarda-dot yarda-dot--active" data-slide="0"></button>
-                  <button class="yarda-dot" data-slide="1"></button>
-                  <button class="yarda-dot" data-slide="2"></button>
-                  <button class="yarda-dot" data-slide="3"></button>
-                </div>
-              </div>
-              <div class="card-inner">
-                <img class="yarda-logo" src="/img/yarda-logo.svg" alt="Yarda" />
-                <p class="card-desc">Build acronyms.</p>
-                <span class="card-btn">Play &rarr;</span>
-              </div>
-            </ProjectCard>
-
-            <ProjectCard id="redattolo" href="https://redattolo.vercel.app">
-              <div class="card-inner">
-                <img class="redattolo-logo" src="/img/redattolo-logo.svg" alt="Redattolo" />
-                <p class="card-desc">Che articolo è? Scoprilo <span class="redacted">parola</span> per parola...</p>
-                <span class="card-btn">Scopri &rarr;</span>
-              </div>
-            </ProjectCard>
-
-            <ProjectCard id="chromle" href="https://chromle.vercel.app">
-              <img slot="bg" class="card-bgimg" src="/img/chromle-bg.svg" alt="" />
-              <div class="card-inner">
-                <img class="chromle-logo" src="/img/chromle-logo.svg" alt="Chromle" />
-                <p class="card-desc">See the color, guess the hex.</p>
-                <span class="card-btn">Play &rarr;</span>
-              </div>
-            </ProjectCard>
-
-            {future && (
-              <>
-                <ProjectCard id="iwanttoplaythisgame" cover href="https://iwtptg.hijinks.uno">
-                  <div class="iwtptg-log" slot="bg" id="iwtptg-log">
-                    <div class="iwtptg-log-content"></div>
-                  </div>
-                  <div class="card-inner">
-                    <svg class="iwanttoplaythisgame-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 26">
-                      <rect x="0.5" y="0.5" width="169" height="25" rx="2" ry="2" fill="#fff" stroke="#333" stroke-width="1"/>
-                      <text x="85" y="18" text-anchor="middle" font-family="'EB Garamond', serif" font-size="16" fill="#333">I want to play this game</text>
-                    </svg>
-                    <p class="card-desc">Mentalize. Reify. Pulverize. Purify.</p>
-                    <span class="card-btn">Play &rarr;</span>
-                  </div>
-                </ProjectCard>
-                <ProjectCard id="shaperino" href="https://shaperino.hijinks.uno">
-                  <img slot="bg" class="card-bgimg" src="/img/shaperino-bg.svg" alt="" />
-                  <div class="card-inner">
-                    <img class="shaperino-logo" src="/img/shaperino-logo.svg" alt="Shaperino" />
-                    <p class="card-desc">A shape-based clicker.</p>
-                    <span class="card-btn">Play &rarr;</span>
-                  </div>
-                </ProjectCard>
-              </>
-            )}
-          </div>
-        </section>
-
-        <section class="cat" id="playdate" aria-label="Playdate" style={`--i: ${at('playdate')}`}>
-          <div class="cat-grid">
-            <ProjectCard id="shipshape" cover>
-              <div class="shipshape-wall" slot="bg" aria-hidden="true"></div>
-              <img class="shipshape-belt" slot="bg" src="/img/shipshape/belt.png" srcset="/img/shipshape/belt.png 1x, /img/shipshape/belt@2x.png 2x" alt="" />
-              <img class="shipshape-sign" src="/img/shipshape/sign.png" srcset="/img/shipshape/sign.png 1x, /img/shipshape/sign@2x.png 2x" alt="Ship Shape" />
-              <div class="store-badges">
-                <a href="https://highlyintegratedgayhijink.itch.io/shipshape"><img src="/img/badge-itch.svg" alt="Available on itch.io" /></a>
-                <a href="https://play.date/games/ship-shape/"><img src="/img/badge-playdate.svg" alt="Buy it in Catalog" /></a>
-              </div>
-            </ProjectCard>
-
-            <ProjectCard id="quattro" cover>
-              <img class="quattro-machine" slot="bg" src="/img/quattro/machine.png" srcset="/img/quattro/machine.png 1x, /img/quattro/machine@2x.png 2x" alt="" />
-              <img class="quattro-logo" src="/img/quattro/logo.png" srcset="/img/quattro/logo.png 1x, /img/quattro/logo@2x.png 2x" alt="Quattro" />
-              <div class="store-badges">
-                <a href="https://highlyintegratedgayhijink.itch.io/quattro"><img src="/img/badge-itch.svg" alt="Available on itch.io" /></a>
-              </div>
-            </ProjectCard>
-
-            <ProjectCard id="tg4pd" cover>
-              <div class="tg4pd-cloud" slot="bg" aria-hidden="true"></div>
-              <img class="tg4pd-chat" slot="bg" src="/img/tg4pd/chat.png" alt="" />
-              <div class="card-inner">
-                <img class="tg4pd-logo" src="/img/tg4pd/logo.png" alt="TG4PD: unofficial Telegram client for Playdate" />
-              </div>
-              <div class="store-badges">
-                <a href="https://highlyintegratedgayhijink.itch.io/tg4pd"><img src="/img/badge-itch.svg" alt="Available on itch.io" /></a>
-              </div>
-            </ProjectCard>
-
-            <ProjectCard id="lonearrow" cover>
-              <img class="lonearrow-scene" slot="bg" src="/img/lonearrow/scene.png" srcset="/img/lonearrow/scene.png 1x, /img/lonearrow/scene@2x.png 2x" alt="" />
-              <img class="lonearrow-logo" src="/img/lonearrow/logo.png" srcset="/img/lonearrow/logo.png 1x, /img/lonearrow/logo@2x.png 2x" alt="Lone Arrow" />
-              <div class="store-badges">
-                <a href="https://highlyintegratedgayhijink.itch.io/lonearrow"><img src="/img/badge-itch.svg" alt="Available on itch.io" /></a>
-              </div>
-            </ProjectCard>
-
-            {future && (
-              <>
-                <ProjectCard id="liljunker" cover>
-                  <img class="liljunker-bg" slot="bg" src="/img/liljunker/bg.png" srcset="/img/liljunker/bg.png 1x, /img/liljunker/bg@2x.png 2x" alt="" />
-                  <img class="liljunker-logo" src="/img/liljunker/logo.png" srcset="/img/liljunker/logo.png 1x, /img/liljunker/logo@2x.png 2x" alt="Lil' Junker" />
-                </ProjectCard>
-                <ProjectCard id="pizzaspin" cover>
-                  <div class="pizzaspin-cloth" slot="bg" aria-hidden="true"></div>
-                  <img class="pizzaspin-sign" src="/img/pizzaspin/sign.png" srcset="/img/pizzaspin/sign.png 1x, /img/pizzaspin/sign@2x.png 2x" alt="Pizza Spin" />
-                </ProjectCard>
-                <ProjectCard id="tinyatlas" cover>
-                  <img class="tinyatlas-map" slot="bg" src="/img/tinyatlas/map.png" srcset="/img/tinyatlas/map.png 1x, /img/tinyatlas/map@2x.png 2x" alt="" />
-                  <img class="tinyatlas-logo" src="/img/tinyatlas/logo.svg" alt="Tiny Atlas" />
-                </ProjectCard>
-                <FutureCard id="elevator" name="Manually Operated Elevator" kind="Playdate" color="#ffc833" />
-                <FutureCard id="kana" name="Kana" kind="Playdate" color="#bc002d" />
-              </>
-            )}
-          </div>
-        </section>
-
-        <section class="cat" id="web-apps" aria-label="Web apps" style={`--i: ${at('web-apps')}`}>
-          <div class="cat-grid">
-            <ProjectCard id="worldr" cover size="feature" href="https://worldr.net">
-              <div class="worldr-screenshots" slot="bg">
-                <img src="/img/worldr/worldr-detail-card.png" alt="" />
-                <img src="/img/worldr/worldr-timeline.png" alt="" />
-                <img src="/img/worldr/worldr-faction-timeline.png" alt="" />
-                <img src="/img/worldr/worldr-zodiac-settings.png" alt="" />
-                <img src="/img/worldr/worldr-char-events.png" alt="" />
-                <img src="/img/worldr/worldr-properties.png" alt="" />
-              </div>
-              <div class="card-inner">
-                <img class="worldr-logo" src="/img/worldr-logo.svg" alt="WORLDR" />
-                <p class="card-desc">Build the worlds behind your stories. A rich database for your characters, places, factions, and way more.</p>
-                <span class="card-btn">Start creating &rarr;</span>
-              </div>
-            </ProjectCard>
-
-            <ProjectCard id="atlas" cover href="https://atlasmundi.net">
-              <img slot="bg" class="atlas-map-bg" src="/img/atlas-map.svg" alt="" />
-              <div class="card-inner">
-                <img class="atlas-logo" src="/img/atlas-mundi-logo.svg" alt="ATLAS MUNDI" />
-                <p class="card-desc">An interactive atlas with lots of interesting data.</p>
-                <span class="card-btn">Explore the world &rarr;</span>
-              </div>
-            </ProjectCard>
-
-            <ProjectCard id="keydraw" href="https://keydraw.hijinks.uno">
-              <img slot="bg" class="card-bgimg" src="/img/keydraw-bg.svg" alt="" />
-              <div class="card-inner">
-                <img class="keydraw-logo" src="/img/keydraw-logo.svg" alt="KeyDraw" />
-                <p class="card-desc">Draw with your keyboard!</p>
-                <span class="card-btn">Draw &rarr;</span>
-              </div>
-            </ProjectCard>
-
-            <ProjectCard id="highducks" href="https://highducks.hijinks.uno">
-              <div class="highducks-panels" slot="bg" aria-hidden="true">
-                <div class="highducks-panel"><img src="/img/highducks/us.webp" alt="" /></div>
-                <div class="highducks-panel"><img src="/img/highducks/dd.webp" alt="" /></div>
-                <div class="highducks-panel"><img src="/img/highducks/da.webp" alt="" /></div>
-              </div>
-              <div class="card-inner">
-                <img class="highducks-logo" src="/img/highducks/logo.png" alt="HIGHDUCKS" />
-                <p class="card-desc">Every Disney comic, who made it, and everywhere it was printed.</p>
-                <span class="card-btn">Browse &rarr;</span>
-              </div>
-            </ProjectCard>
-
-            <ProjectCard id="pkers" href="https://pkers.org">
-              <div class="pkers-sky" slot="bg"></div>
-              <img class="pkers-hero" slot="bg" src="/img/pkers/hero.webp" alt="" />
-              <div class="card-inner">
-                <img class="pkers-logo" src="/img/pkers/logo.svg" alt="PKers" />
-                <p class="card-desc" lang="it">Poche ragazze da quelle parti?</p>
-                <span class="card-btn" lang="it">Leggi &rarr;</span>
-              </div>
-            </ProjectCard>
-
-            {future && (
-              <>
-                <ProjectCard id="mundialazo" href="https://mundialazo.net">
-                  <div class="card-inner">
-                    <img class="mundialazo-logo" src="/img/mundialazologo.svg" alt="Mundialazo" />
-                    <p class="card-desc">You like the World Cup? You like data?<br /> Oh boy you're in for a treat...</p>
-                    <span class="card-btn">Score &rarr;</span>
-                  </div>
-                </ProjectCard>
-                <ProjectCard id="vexillomania" cover href="https://vexillomania.net">
-                  <div class="card-inner">
-                    <img class="vexillomania-logo" src="/img/vexillomanialogo.svg" alt="Vexillomania" />
-                    <p class="card-desc">A catalog of flags from around the world — history, symbolism, and design.</p>
-                    <span class="card-btn">Enter &rarr;</span>
-                  </div>
-                </ProjectCard>
-                <FutureCard id="monica" name="Monica" kind="Web app" color="#6bd08a" />
-              </>
-            )}
-          </div>
-        </section>
-
-        <section class="cat" id="ios-apps" aria-label="iOS apps" style={`--i: ${at('ios-apps')}`}>
-          <div class="cat-grid">
-            <ProjectCard id="mindvalley" cover size="feature" href="https://apps.apple.com/app/mind-valley/id6451257101">
-              <img slot="bg" class="mindvalley-pattern" src="/img/mindvalley/pattern.svg" alt="" />
-              <div class="card-inner">
-                <img class="mindvalley-logo" src="/img/mindvalley/logo.svg" alt="Mind Valley" />
-                <p class="card-desc">See the pieces. Remember the secret.<br />Find a word that clicks, in Italian or English, offline.</p>
-              </div>
-              <div class="store-badges">
-                <a href="https://apps.apple.com/app/mind-valley/id6451257101"><img src="/img/badge-appstore.svg" alt="Download on the App Store" /></a>
-              </div>
-            </ProjectCard>
-
-            {future && (
-              <>
-                <FutureCard id="shipshape-ios" name="Ship Shape" kind="iOS" color="#f5c542" />
-              </>
-            )}
-          </div>
-        </section>
-
-        <!-- No href: ProjectCard renders it as a full-card <a> overlay,
-             which would swallow clicks on the email input. -->
-        <div class="cat-grid">
-          <ProjectCard id="newsletter" size="feature">
-            <div class="newsletter-frame" slot="bg" aria-hidden="true"></div>
-            <div class="card-inner">
-              <strong class="newsletter-title">
-                <span class="cyan">Get</span> <span class="red">the</span> <span class="pink">next</span> <span class="cyan">one</span>
-              </strong>
-              <p class="card-desc">A few emails a year, when we ship something. That's the whole promise.</p>
-              <NewsletterForm username="hijinks" />
-            </div>
-          </ProjectCard>
+      {/* Live, Abe walks round the clearing: the game itself, its web build
+          run headless on a pinned clock (seed 11), 8 s at 2x, the walk
+          ending on the tile it starts from. The still is the clip's first
+          frame, so the clip sits over it unseen until it moves. Made by
+          tools/clips/abesmith (its NOTES.md). */}
+      <ProjectCard slot="abesmith" id="abesmith" cover size="feature" live href="https://highlyintegratedgayhijink.itch.io/abe-smith">
+        <img class="abesmith-town" slot="bg" src="/img/abesmith/town.png" srcset="/img/abesmith/town.png 1x, /img/abesmith/town@2x.png 2x" width="1000" height="284" alt="" />
+        <video class="abesmith-town card-clip card-clip--fade" slot="bg" muted loop playsinline preload="none" aria-hidden="true">
+          <source src="/img/abesmith/walk.webm" type="video/webm" />
+          <source src="/img/abesmith/walk.mp4" type="video/mp4" />
+        </video>
+        <div class="card-inner">
+          <img class="abesmith-logo" src="/img/abesmith/logo.webp" srcset="/img/abesmith/logo.webp 1x, /img/abesmith/logo@2x.webp 2x" width="465" height="98" alt="Abe Smith" />
+          <p class="card-desc">What kind of Smith will you become?</p>
+          <span class="card-btn">Play &rarr;</span>
         </div>
-      </div>
+      </ProjectCard>
 
-      <nav class="cat-rail" aria-label="Categories">
-        {cats.map((c, i) => (
-          <div class="cat-item" style={`--i: ${i}`}>
-            <a class="cat-link" href={`#${c.id}`}>{c.name}</a>
-            {c.help && <sup><a class="cat-help" href={c.help} aria-label={`What is ${c.name}?`}>(?)</a></sup>}
+      {/* Live, the hauler mines: the beam pulses on the rock, the cut glows
+          with it, sparks spray and chips tumble off, the engines flicker.
+          The box-art lab's own drawing over the still, which is its first
+          frame; sky and ship are one picture in it, so it shows only where
+          the ship does. tools/clips/voidjunker (its NOTES.md). */}
+      <ProjectCard slot="voidjunker" id="voidjunker" cover size="wide" live logoAlt="Void Junker" choices={[
+        { href: 'https://highlyintegratedgayhijink.itch.io/voidjunker', badge: '/img/badge-itch.svg', alt: 'Available on itch.io' },
+        { href: 'https://store.steampowered.com/app/5396740/Void_Junker/', badge: '/img/badge-steam.svg', alt: 'Wishlist on Steam' },
+      ]}>
+        <img class="voidjunker-sky" slot="bg" src="/img/voidjunker/card-sky.webp" alt="" />
+        <img class="voidjunker-ship" slot="bg" src="/img/voidjunker/card-ship.webp" alt="" />
+        <video class="voidjunker-sky voidjunker-clip card-clip card-clip--fade" slot="bg" muted loop playsinline preload="none" aria-hidden="true">
+          <source src="/img/voidjunker/mining.webm" type="video/webm" />
+          <source src="/img/voidjunker/mining.mp4" type="video/mp4" />
+        </video>
+        <div class="card-inner">
+          <img class="voidjunker-logo" src="/img/voidjunker/wordmark.png" width="240" height="109" alt="Void Junker" />
+          <p class="card-desc">These asteroids yearn to be mined...</p>
+          <span class="card-btn">Play &rarr;</span>
+        </div>
+      </ProjectCard>
+
+      {/* Live, you stroll right along the pavement past Duke's and the
+          Handy Store, the night going on round you: the game itself, from
+          the still's view, on a stepped clock. The game has moved on since
+          the still, so the clip fades in over it.
+          tools/clips/dejanuit (its NOTES.md). */}
+      <ProjectCard slot="dejanuit" id="dejanuit" cover size="wide" live>
+        <img loading="lazy" decoding="async" class="dejanuit-street" slot="bg" src="/img/dejanuit/street.webp" srcset="/img/dejanuit/street.webp 1x, /img/dejanuit/street@2x.webp 2x" alt="" />
+        <video class="dejanuit-street card-clip card-clip--fade" slot="bg" muted loop playsinline preload="none" aria-hidden="true">
+          <source src="/img/dejanuit/walk.webm" type="video/webm" />
+          <source src="/img/dejanuit/walk.mp4" type="video/mp4" />
+        </video>
+        <div class="card-inner">
+          <img loading="lazy" decoding="async" class="dejanuit-logo" src="/img/dejanuit/logo.png" srcset="/img/dejanuit/logo.png 1x, /img/dejanuit/logo@2x.png 2x" width="228" height="120" alt="Déjà Nuit" />
+          <p class="card-desc">A whole night in the city, minute by minute.</p>
+          {/* No href yet: there's no itch page, so the card goes nowhere. */}
+          <span class="card-btn">Play &rarr;</span>
+        </div>
+      </ProjectCard>
+
+      {/* A night of the game itself: its own bot playing a break-in (as its
+          e2e test does), recorded headless at 2000 device px across, the
+          camcorder's display off, the middle 440 rows: three device px to
+          a game pixel, as in the game. The wordmark is the game's own,
+          baked by its logo code, at 185 x 38 logo px, doubled. */}
+      <ProjectCard slot="burglarize" id="burglarize" cover size="wide" live>
+        <video class="burglarize-heist card-clip" slot="bg" muted loop playsinline preload="none" poster="/img/burglarize/poster.jpg" aria-hidden="true">
+          <source src="/img/burglarize/heist.webm" type="video/webm" />
+          <source src="/img/burglarize/heist.mp4" type="video/mp4" />
+        </video>
+        <div class="card-inner">
+          <img loading="lazy" decoding="async" class="burglarize-logo" src="/img/burglarize/logo.png" width="370" height="76" alt="Burglarize" />
+          <p class="card-desc">Every night, three flats. Pick one, find out what you can, and break in.</p>
+          {/* No href yet: there's no itch page, so the card goes nowhere. */}
+          <span class="card-btn">Play &rarr;</span>
+        </div>
+      </ProjectCard>
+
+      {/* The crowd of pigs, drawn by the game's own pig lab
+          (lab/scripts/flying-pigs.html): one across the right of a
+          full-row card, a smaller one (seed 5, 14 pigs, sizes x 0.85) for a
+          half. Live, they fly: each pig moved along its heading in whole
+          pixels, over the card's dot grid baked in (so the grid is anchored
+          top right). Each clip's first frame is its still. Made by
+          tools/clips/micropigs (its NOTES.md). */}
+      <ProjectCard slot="micropigs" id="micropigs" cover size="wide" live href="https://micropigs.hijinks.uno">
+        <img slot="bg" class="micropigs-pigs" src="/img/micropigs/pigs.png" width="1440" height="440" alt="" loading="lazy" decoding="async" />
+        <video slot="bg" class="micropigs-pigs card-clip card-clip--fade" muted loop playsinline preload="none" aria-hidden="true">
+          <source src="/img/micropigs/fly-full.webm" type="video/webm" />
+          <source src="/img/micropigs/fly-full.mp4" type="video/mp4" />
+        </video>
+        <img slot="bg" class="micropigs-pigs micropigs-pigs--half" src="/img/micropigs/pigs-half.png" width="840" height="440" alt="" loading="lazy" decoding="async" />
+        <video slot="bg" class="micropigs-pigs micropigs-pigs--half card-clip card-clip--fade" muted loop playsinline preload="none" aria-hidden="true">
+          <source src="/img/micropigs/fly-half.webm" type="video/webm" />
+          <source src="/img/micropigs/fly-half.mp4" type="video/mp4" />
+        </video>
+        <div class="card-inner">
+          <img loading="lazy" decoding="async" class="micropigs-logo" src="/img/micropigs/logo.png" width="258" height="59" alt="Micropigs" />
+          <p class="card-desc">Run a factory of little plastic pigs.</p>
+          <span class="card-btn">Play &rarr;</span>
+        </div>
+      </ProjectCard>
+
+      <FutureCard slot="station-epsilon" id="station-epsilon" name="Station Epsilon" kind="Desktop game" color="#e0a32a" />
+
+      <FutureCard slot="wizards-bay" id="wizards-bay" name="Wizard's Bay" kind="Desktop game" color="#c8b48c" />
+
+      {/* ---- Playdate ---- */}
+
+      <ProjectCard slot="shipshape" id="shipshape" cover live logoAlt="Ship Shape" choices={[
+        { href: 'https://highlyintegratedgayhijink.itch.io/shipshape', badge: '/img/badge-itch.svg', alt: 'Available on itch.io' },
+        { href: 'https://play.date/games/ship-shape/', badge: '/img/badge-playdate.svg', alt: 'Buy it in Catalog' },
+      ]}>
+        <div class="shipshape-wall" slot="bg" aria-hidden="true"></div>
+        {/* The belt in layers, cut from the card's own belt art and the
+            Catalog art (tools/clips/shipshape, its NOTES.md): the slats, the
+            shapes on one strip at an even pitch of 136px (three to a loop,
+            408px = 17 slats, so they ride locked to the slats), and the
+            rails over them. Live, it runs; at rest it stands as it is. */}
+        <div class="shipshape-belt" slot="bg" aria-hidden="true">
+          <div class="ss-surface"></div>
+          <div class="ss-strip">
+            <img loading="lazy" decoding="async" class="ss-tray a" src="/img/shipshape/tray.webp" srcset="/img/shipshape/tray.webp 1x, /img/shipshape/tray@2x.webp 2x" alt="" />
+            <img loading="lazy" decoding="async" class="ss-triangle a" src="/img/shipshape/triangle.webp" srcset="/img/shipshape/triangle.webp 1x, /img/shipshape/triangle@2x.webp 2x" alt="" />
+            <img loading="lazy" decoding="async" class="ss-circle a" src="/img/shipshape/circle.webp" srcset="/img/shipshape/circle.webp 1x, /img/shipshape/circle@2x.webp 2x" alt="" />
+            <img loading="lazy" decoding="async" class="ss-tray b" src="/img/shipshape/tray.webp" srcset="/img/shipshape/tray.webp 1x, /img/shipshape/tray@2x.webp 2x" alt="" />
+            <img loading="lazy" decoding="async" class="ss-triangle b" src="/img/shipshape/triangle.webp" srcset="/img/shipshape/triangle.webp 1x, /img/shipshape/triangle@2x.webp 2x" alt="" />
+            <img loading="lazy" decoding="async" class="ss-circle b" src="/img/shipshape/circle.webp" srcset="/img/shipshape/circle.webp 1x, /img/shipshape/circle@2x.webp 2x" alt="" />
           </div>
-        ))}
-      </nav>
-    </div>
+          <img loading="lazy" decoding="async" class="ss-frame" src="/img/shipshape/belt-frame.webp" srcset="/img/shipshape/belt-frame.webp 1x, /img/shipshape/belt-frame@2x.webp 2x" alt="" />
+        </div>
+        <img loading="lazy" decoding="async" class="shipshape-sign" src="/img/shipshape/sign.webp" srcset="/img/shipshape/sign.webp 1x, /img/shipshape/sign@2x.webp 2x" alt="Ship Shape" />
+        <span class="card-btn">Play &rarr;</span>
+      </ProjectCard>
+
+      {/* Live, the machine turns as the crank turns it in the game, a
+          quarter at a time, the eyes riding round: the art's own code, its
+          first frame the still. tools/clips/quattro (its NOTES.md). */}
+      <ProjectCard slot="quattro" id="quattro" cover live href="https://highlyintegratedgayhijink.itch.io/quattro">
+        <img loading="lazy" decoding="async" class="quattro-machine" slot="bg" src="/img/quattro/machine.png" srcset="/img/quattro/machine.png 1x, /img/quattro/machine@2x.png 2x" alt="" />
+        <video class="quattro-machine card-clip card-clip--fade" slot="bg" muted loop playsinline preload="none" aria-hidden="true">
+          <source src="/img/quattro/turn.webm" type="video/webm" />
+          <source src="/img/quattro/turn.mp4" type="video/mp4" />
+        </video>
+        <img loading="lazy" decoding="async" class="quattro-logo" src="/img/quattro/logo.png" srcset="/img/quattro/logo.png 1x, /img/quattro/logo@2x.png 2x" alt="Quattro" />
+        {/* The wordmark comes alive as on the game's launcher card: the Q's
+            pupil swings, the O blinks (a sheet whose first frame is the
+            wordmark, over it: see global.css). */}
+        <span class="quattro-blink" aria-hidden="true"></span>
+        <span class="card-btn">Play &rarr;</span>
+      </ProjectCard>
+
+      <ProjectCard slot="tg4pd" id="tg4pd" cover live="tg-chat" href="https://highlyintegratedgayhijink.itch.io/tg4pd">
+        <div class="tg4pd-cloud" slot="bg" aria-hidden="true"></div>
+        {/* The two bubbles, one image cut in two, so they can arrive in turn. */}
+        <img loading="lazy" decoding="async" class="tg4pd-chat tg4pd-chat--1" slot="bg" src="/img/tg4pd/chat.png" alt="" />
+        <img loading="lazy" decoding="async" class="tg4pd-chat tg4pd-chat--2" slot="bg" src="/img/tg4pd/chat.png" alt="" />
+        <div class="card-inner">
+          <img loading="lazy" decoding="async" class="tg4pd-logo" src="/img/tg4pd/logo.png" alt="TG4PD: unofficial Telegram client for Playdate" />
+          <span class="card-btn">Get it &rarr;</span>
+        </div>
+      </ProjectCard>
+
+      {/* Live, the arrow flies the course: in to the bow on the tree, down
+          to the big bow, which catches it, draws and looses it over the
+          pillar, then on from bow to bow and away; the birds flap, the
+          clouds drift. Drawn by the game's own bow and arrow code through
+          the itch lab. The still is its first frame.
+          tools/clips/lonearrow (its NOTES.md). */}
+      <ProjectCard slot="lonearrow" id="lonearrow" cover live href="https://highlyintegratedgayhijink.itch.io/lonearrow">
+        <img loading="lazy" decoding="async" class="lonearrow-scene" slot="bg" src="/img/lonearrow/scene.png" srcset="/img/lonearrow/scene.png 1x, /img/lonearrow/scene@2x.png 2x" alt="" />
+        <video class="lonearrow-scene card-clip card-clip--fade" slot="bg" muted loop playsinline preload="none" aria-hidden="true">
+          <source src="/img/lonearrow/flight.webm" type="video/webm" />
+          <source src="/img/lonearrow/flight.mp4" type="video/mp4" />
+        </video>
+        <img loading="lazy" decoding="async" class="lonearrow-logo" src="/img/lonearrow/logo.png" srcset="/img/lonearrow/logo.png 1x, /img/lonearrow/logo@2x.png 2x" alt="Lone Arrow" />
+        <span class="card-btn">Play &rarr;</span>
+      </ProjectCard>
+
+      <ProjectCard slot="liljunker" id="liljunker" cover>
+        <img loading="lazy" decoding="async" class="liljunker-bg" slot="bg" src="/img/liljunker/bg.png" srcset="/img/liljunker/bg.png 1x, /img/liljunker/bg@2x.png 2x" alt="" />
+        <img loading="lazy" decoding="async" class="liljunker-logo" src="/img/liljunker/logo.png" srcset="/img/liljunker/logo.png 1x, /img/liljunker/logo@2x.png 2x" alt="Lil' Junker" />
+      </ProjectCard>
+
+      <ProjectCard slot="pizzaspin" id="pizzaspin" cover>
+        <div class="pizzaspin-cloth" slot="bg" aria-hidden="true"></div>
+        <img loading="lazy" decoding="async" class="pizzaspin-sign" src="/img/pizzaspin/sign.png" srcset="/img/pizzaspin/sign.png 1x, /img/pizzaspin/sign@2x.png 2x" alt="Pizza Spin" />
+      </ProjectCard>
+
+      <ProjectCard slot="tinyatlas" id="tinyatlas" cover>
+        <img loading="lazy" decoding="async" class="tinyatlas-map" slot="bg" src="/img/tinyatlas/map.png" srcset="/img/tinyatlas/map.png 1x, /img/tinyatlas/map@2x.png 2x" alt="" />
+        <img loading="lazy" decoding="async" class="tinyatlas-logo" src="/img/tinyatlas/logo.svg" alt="Tiny Atlas" />
+      </ProjectCard>
+
+      <FutureCard slot="elevator" id="elevator" name="Manually Operated Elevator" kind="Playdate" color="#ffc833" />
+
+      <FutureCard slot="kana" id="kana" name="Kana" kind="Playdate" color="#bc002d" />
+
+      {/* ---- Puzzles and word games ---- */}
+
+      <ProjectCard slot="extravagaria" id="extravagaria" cover href="https://extravagaria.net">
+        <canvas id="extravagaria-gradient" class="extravagaria-gradient" slot="bg" data-transition-in></canvas>
+        <div class="extravagaria-cards" slot="bg">
+          <img src="/img/extravagaria/card-beexagon.webp" alt="" loading="lazy" decoding="async" />
+          <img src="/img/extravagaria/card-wordoku.webp" alt="" loading="lazy" decoding="async" />
+          <img src="/img/extravagaria/card-shufflind.webp" alt="" loading="lazy" decoding="async" />
+          <img src="/img/extravagaria/card-wisteria.webp" alt="" loading="lazy" decoding="async" />
+          <img src="/img/extravagaria/card-ragaman.webp" alt="" loading="lazy" decoding="async" />
+          <img src="/img/extravagaria/card-impile.webp" alt="" loading="lazy" decoding="async" />
+          <img src="/img/extravagaria/card-conquest.webp" alt="" loading="lazy" decoding="async" />
+        </div>
+        <div class="card-inner">
+          <span class="extravagaria-logo-wrap"><img loading="lazy" decoding="async" class="extravagaria-logo" src="/img/extravagaria-logo.svg" alt="Extravagaria" /></span>
+          <p class="card-desc">Puzzle games galore!</p>
+          <span class="card-btn">Play &rarr;</span>
+        </div>
+      </ProjectCard>
+
+      {/* Live, the network is built: from the still it fades back to the
+          bare ground and the Core, then the boxes are placed (the game's
+          dashed outline first) and the links dragged between them, one by
+          one, each starting to run as goods go along it, until it is the
+          still again. All drawn by the game's own renderer; 12 s round.
+          Made by tools/clips/corerelay (its NOTES.md). */}
+      <ProjectCard slot="corerelay" id="corerelay" cover live href="https://core-relay.hijinks.uno">
+        <img loading="lazy" decoding="async" slot="bg" class="card-cover" src="/img/corerelay/bg.png" srcset="/img/corerelay/bg.png 1x, /img/corerelay/bg@2x.png 2x" alt="" />
+        <video slot="bg" class="card-cover card-clip card-clip--fade" muted loop playsinline preload="none" aria-hidden="true">
+          <source src="/img/corerelay/relay.webm" type="video/webm" />
+          <source src="/img/corerelay/relay.mp4" type="video/mp4" />
+        </video>
+        <div class="card-inner">
+          <img loading="lazy" decoding="async" class="corerelay-logo" src="/img/corerelay/logo.svg" alt="Core Relay" />
+          <p class="card-desc">Bring all to the Core.</p>
+          <span class="card-btn">Play &rarr;</span>
+        </div>
+      </ProjectCard>
+
+      <ProjectCard slot="cadavra" id="cadavra" cover live href="https://cadavra.net">
+        <div class="cadavra-floaters" slot="bg" id="cadavra-floaters"></div>
+        <div class="card-inner">
+          <div class="cadavra-logo-group">
+            <img loading="lazy" decoding="async" class="cadavra-skull" src="/img/cadavra-skull.webp" alt="" />
+            <span class="cadavra-wordmark">cadavra</span>
+          </div>
+          <p class="card-desc">Write a story with strangers.</p>
+          <span class="card-btn">Welcome &rarr;</span>
+        </div>
+      </ProjectCard>
+
+      <ProjectCard slot="yarda" id="yarda" href="https://yarda.io">
+        <div class="yarda-carousel" slot="bg" id="yarda-carousel">
+          <div class="yarda-carousel-track">
+            <img loading="lazy" decoding="async" src="/img/yarda-slide-1.svg" alt="" />
+            <img loading="lazy" decoding="async" src="/img/yarda-preview.svg" alt="" />
+            <img loading="lazy" decoding="async" src="/img/yarda-slide-3.svg" alt="" />
+            <img loading="lazy" decoding="async" src="/img/yarda-slide-4.svg" alt="" />
+          </div>
+          <div class="yarda-dots">
+            <button class="yarda-dot yarda-dot--active" data-slide="0"></button>
+            <button class="yarda-dot" data-slide="1"></button>
+            <button class="yarda-dot" data-slide="2"></button>
+            <button class="yarda-dot" data-slide="3"></button>
+          </div>
+        </div>
+        <div class="card-inner">
+          <img loading="lazy" decoding="async" class="yarda-logo" src="/img/yarda-logo.svg" alt="Yarda" />
+          <p class="card-desc">Build acronyms.</p>
+          <span class="card-btn">Play &rarr;</span>
+        </div>
+      </ProjectCard>
+
+      <ProjectCard slot="chromle" id="chromle" href="https://chromle.vercel.app">
+        <img loading="lazy" decoding="async" slot="bg" class="card-bgimg" src="/img/chromle-bg.svg" alt="" />
+        <div class="card-inner">
+          <img loading="lazy" decoding="async" class="chromle-logo" src="/img/chromle-logo.svg" alt="Chromle" />
+          <p class="card-desc">See the color, guess the hex.</p>
+          <span class="card-btn">Play &rarr;</span>
+        </div>
+      </ProjectCard>
+
+      <ProjectCard slot="redattolo" id="redattolo" live href="https://redattolo.vercel.app">
+        <div class="card-inner">
+          <img loading="lazy" decoding="async" class="redattolo-logo" src="/img/redattolo-logo.svg" alt="Redattolo" />
+          <p class="card-desc">Che articolo è? Scoprilo <span class="redacted">parola</span> per parola...</p>
+          <span class="card-btn">Scopri &rarr;</span>
+        </div>
+      </ProjectCard>
+
+      <ProjectCard slot="mindvalley" id="mindvalley" cover size="feature" live href="https://apps.apple.com/app/mind-valley/id6451257101">
+        <Fragment slot="bg" set:html={mindvalleyPattern} />
+        <div class="card-inner">
+          <img loading="lazy" decoding="async" class="mindvalley-logo" src="/img/mindvalley/logo.svg" alt="Mind Valley" />
+          <p class="card-desc">See the pieces. Remember the secret.</p>
+          <span class="card-btn">Download &rarr;</span>
+        </div>
+      </ProjectCard>
+
+      <ProjectCard slot="iwanttoplaythisgame" id="iwanttoplaythisgame" cover live href="https://iwtptg.hijinks.uno">
+        <div class="iwtptg-log" slot="bg" id="iwtptg-log">
+          <div class="iwtptg-log-content"></div>
+        </div>
+        <div class="card-inner">
+          <svg class="iwanttoplaythisgame-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 26">
+            <rect x="0.5" y="0.5" width="169" height="25" rx="2" ry="2" fill="#fff" stroke="#333" stroke-width="1"/>
+            <text x="85" y="18" text-anchor="middle" font-family="'EB Garamond', serif" font-size="16" fill="#333">I want to play this game</text>
+          </svg>
+          <p class="card-desc">Mentalize. Reify. Pulverize. Purify.</p>
+          <span class="card-btn">Play &rarr;</span>
+        </div>
+      </ProjectCard>
+
+      <ProjectCard slot="shaperino" id="shaperino" href="https://shaperino.hijinks.uno">
+        <img loading="lazy" decoding="async" slot="bg" class="card-bgimg" src="/img/shaperino-bg.svg" alt="" />
+        <div class="card-inner">
+          <img loading="lazy" decoding="async" class="shaperino-logo" src="/img/shaperino-logo.svg" alt="Shaperino" />
+          <p class="card-desc">A shape-based clicker.</p>
+          <span class="card-btn">Play &rarr;</span>
+        </div>
+      </ProjectCard>
+
+      <FutureCard slot="shipshape-ios" id="shipshape-ios" name="Ship Shape" kind="iOS" color="#f5c542" />
+
+      {/* ---- Tools ---- */}
+
+      <ProjectCard slot="winlight" id="winlight" cover size="feature" live="wl-ink" href="https://winlight.hijinks.uno">
+        <!-- A screenshot marked up the way WinLight marks one: the marks
+             are opaque in one group and only the group is translucent,
+             so where the loop crosses itself, or a swipe crosses it,
+             nothing gets darker. -->
+        <svg class="winlight-window" slot="bg" viewBox="0 0 460 284" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+          <rect class="ww-frame" x="20.5" y="32.5" width="419" height="219" rx="10" />
+          <path class="ww-bar" d="M21 43a10 10 0 0 1 10-10h398a10 10 0 0 1 10 10v19H21z" />
+          <circle cx="40" cy="48" r="4.5" fill="#ff5f57" /><circle cx="56" cy="48" r="4.5" fill="#febc2e" /><circle cx="72" cy="48" r="4.5" fill="#28c840" />
+          <path class="ww-side" d="M21 62h90v189H31a10 10 0 0 1-10-10z" />
+          <g class="ww-dim">
+            <rect x="34" y="78" width="54" height="7" rx="3.5" />
+            <rect x="34" y="98" width="64" height="7" rx="3.5" />
+            <rect x="34" y="118" width="46" height="7" rx="3.5" />
+            <rect x="34" y="138" width="58" height="7" rx="3.5" />
+            <rect x="34" y="158" width="40" height="7" rx="3.5" />
+          </g>
+          <g class="ww-tile">
+            <rect x="124" y="76" width="92" height="38" rx="6" />
+            <rect x="226" y="76" width="92" height="38" rx="6" />
+            <rect x="328" y="76" width="98" height="38" rx="6" />
+          </g>
+          <g class="ww-dim">
+            <rect x="134" y="84" width="40" height="5" rx="2.5" />
+            <rect x="236" y="84" width="48" height="5" rx="2.5" />
+            <rect x="338" y="84" width="36" height="5" rx="2.5" />
+          </g>
+          <g class="ww-num">
+            <rect x="134" y="96" width="52" height="10" rx="3" />
+            <rect x="236" y="96" width="62" height="10" rx="3" />
+            <rect x="338" y="96" width="44" height="10" rx="3" />
+          </g>
+          <rect class="ww-tile" x="124" y="124" width="302" height="114" rx="6" />
+          <path class="ww-grid" d="M138 152h276M138 178h276M138 204h276" />
+          <path class="ww-area" d="M138 222L170 206L200 212L232 186L262 194L292 150L318 172L348 162L378 184L412 170V228H138z" />
+          <path class="ww-line" d="M138 222L170 206L200 212L232 186L262 194L292 150L318 172L348 162L378 184L412 170" />
+          <g class="ww-ink">
+            <path class="ww-ink-1" pathLength="1" stroke="#ffe600" d="M286 136c-26 2-40 18-36 34 4 18 34 24 56 16 20-8 24-30 6-42-12-8-30-8-44 0" />
+            <path class="ww-ink-2" pathLength="1" stroke="#ff00ff" d="M230 112l70 -3" />
+            <path class="ww-ink-3" pathLength="1" stroke="#00d4ff" d="M28 121l68 1" />
+            <path class="ww-ink-4" pathLength="1" stroke="#ffe600" d="M332 112c22-1 44 1 62-2" />
+          </g>
+        </svg>
+        <img loading="lazy" decoding="async" class="winlight-icon" slot="bg" src="/img/winlight/icon.webp" srcset="/img/winlight/icon.webp 1x, /img/winlight/icon@2x.webp 2x" width="160" height="160" alt="" />
+        <div class="card-inner">
+          <div class="winlight-logo">
+            <span class="winlight-swatches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <strong>WinLight</strong>
+          </div>
+          <p class="card-desc">Highlight anything. Zero muddy overlaps.</p>
+          <span class="card-btn">Highlight &rarr;</span>
+        </div>
+      </ProjectCard>
+
+      <ProjectCard slot="worldr" id="worldr" cover size="feature" href="https://worldr.net">
+        <div class="worldr-screenshots" slot="bg">
+          <img loading="lazy" decoding="async" src="/img/worldr/worldr-detail-card.webp" alt="" />
+          <img loading="lazy" decoding="async" src="/img/worldr/worldr-timeline.webp" alt="" />
+          <img loading="lazy" decoding="async" src="/img/worldr/worldr-faction-timeline.webp" alt="" />
+          <img loading="lazy" decoding="async" src="/img/worldr/worldr-zodiac-settings.webp" alt="" />
+          <img loading="lazy" decoding="async" src="/img/worldr/worldr-char-events.webp" alt="" />
+          <img loading="lazy" decoding="async" src="/img/worldr/worldr-properties.webp" alt="" />
+        </div>
+        <div class="card-inner">
+          <img loading="lazy" decoding="async" class="worldr-logo" src="/img/worldr-logo.svg" alt="WORLDR" />
+          <p class="card-desc">Build the worlds behind your stories.</p>
+          <span class="card-btn">Start creating &rarr;</span>
+        </div>
+      </ProjectCard>
+
+      <ProjectCard slot="keydraw" id="keydraw" live href="https://keydraw.hijinks.uno">
+        <Fragment slot="bg" set:html={keydrawDrawing} />
+        <div class="card-inner">
+          <img loading="lazy" decoding="async" class="keydraw-logo" src="/img/keydraw-logo.svg" alt="KeyDraw" />
+          <p class="card-desc">Draw with your keyboard!</p>
+          <span class="card-btn">Draw &rarr;</span>
+        </div>
+      </ProjectCard>
+
+      <FutureCard slot="monica" id="monica" name="Monica" kind="Web app" color="#6bd08a" />
+
+      {/* ---- Atlases and archives ---- */}
+
+      <ProjectCard slot="atlas" id="atlas" cover live="atlas-explore" href="https://atlasmundi.net">
+        <img loading="lazy" decoding="async" slot="bg" class="atlas-map-bg" src="/img/atlas-map.webp" width="960" height="500" alt="" />
+        <div class="card-inner">
+          <img loading="lazy" decoding="async" class="atlas-logo" src="/img/atlas-mundi-logo.svg" alt="ATLAS MUNDI" />
+          <p class="card-desc">An interactive atlas with lots of interesting data.</p>
+          <span class="card-btn">Explore the world &rarr;</span>
+        </div>
+      </ProjectCard>
+
+      <ProjectCard slot="highducks" id="highducks" live href="https://highducks.hijinks.uno">
+        <div class="highducks-panels" slot="bg" aria-hidden="true">
+          <div class="highducks-panel"><img loading="lazy" decoding="async" src="/img/highducks/us.webp" alt="" /></div>
+          <div class="highducks-panel"><img loading="lazy" decoding="async" src="/img/highducks/dd.webp" alt="" /></div>
+          <div class="highducks-panel"><img loading="lazy" decoding="async" src="/img/highducks/da.webp" alt="" /></div>
+        </div>
+        <div class="card-inner">
+          <img loading="lazy" decoding="async" class="highducks-logo" src="/img/highducks/logo.png" alt="HIGHDUCKS" />
+          <p class="card-desc">Every Disney comic, who made it, and everywhere it was printed.</p>
+          <span class="card-btn">Browse &rarr;</span>
+        </div>
+      </ProjectCard>
+
+      <ProjectCard slot="pkers" id="pkers" live href="https://pkers.org">
+        <div class="pkers-sky" slot="bg"></div>
+        <img loading="lazy" decoding="async" class="pkers-hero" slot="bg" src="/img/pkers/hero.webp" alt="" />
+        <div class="card-inner">
+          <img loading="lazy" decoding="async" class="pkers-logo" src="/img/pkers/logo.svg" alt="PKers" />
+          <p class="card-desc" lang="it">Poche ragazze da quelle parti?</p>
+          <span class="card-btn" lang="it">Leggi &rarr;</span>
+        </div>
+      </ProjectCard>
+
+      <ProjectCard slot="mundialazo" id="mundialazo" href="https://mundialazo.net">
+        <div class="card-inner">
+          <img loading="lazy" decoding="async" class="mundialazo-logo" src="/img/mundialazologo.svg" alt="Mundialazo" />
+          <p class="card-desc">You like the World Cup? You like data?<br /> Oh boy you're in for a treat...</p>
+          <span class="card-btn">Score &rarr;</span>
+        </div>
+      </ProjectCard>
+
+      <ProjectCard slot="vexillomania" id="vexillomania" cover href="https://vexillomania.net">
+        <div class="card-inner">
+          <img loading="lazy" decoding="async" class="vexillomania-logo" src="/img/vexillomanialogo.svg" alt="Vexillomania" />
+          <p class="card-desc">A catalog of flags from around the world — history, symbolism, and design.</p>
+          <span class="card-btn">Enter &rarr;</span>
+        </div>
+      </ProjectCard>
+
+      {/* ---- The newsletter, last ---- */}
+
+      {/* No href: ProjectCard renders it as a full-card <a> overlay,
+          which would swallow clicks on the email input. */}
+      <ProjectCard slot="newsletter" id="newsletter" size="feature">
+        <div class="newsletter-frame" slot="bg" aria-hidden="true"></div>
+        <div class="card-inner">
+          <strong class="newsletter-title">
+            <span class="cyan">Get</span> <span class="red">the</span> <span class="pink">next</span> <span class="cyan">one</span>
+          </strong>
+          <p class="card-desc">A few emails a year, when we ship something. That's the whole promise.</p>
+          <NewsletterForm username="hijinks" />
+        </div>
+      </ProjectCard>
+    </Catalog>
 
   </main>
 
@@ -1331,26 +1462,29 @@ const at = (id: string) => cats.findIndex((c) => c.id === id);
 </script>
 
 <script>
-  import { Gradient } from '../scripts/gradient.js';
-  const canvas = document.querySelector('#extravagaria-gradient');
+  // Extravagaria's WebGL gradient: its code (most of the page's script) is
+  // only fetched when the card first comes near the screen, and it only
+  // runs while the card is on (or near) screen.
+  const canvas = document.querySelector<HTMLCanvasElement>('#extravagaria-gradient');
   if (canvas) {
-    const gradient = new Gradient();
-    gradient.initGradient('#extravagaria-gradient');
-
-    // Only run the WebGL animation while the card is on (or near) screen —
-    // it starts below the fold, so this avoids wasted GPU/CPU on load.
-    let visible = !('IntersectionObserver' in window);
+    let gradient: { play(): void; pause(): void } | null = null;
+    let visible = false;
     let ready = false;
-    const apply = () => { if (ready) { visible ? gradient.play() : gradient.pause(); } };
-    const poll = setInterval(() => {
-      if (canvas.classList.contains('isLoaded')) { ready = true; clearInterval(poll); apply(); }
-    }, 100);
-    if ('IntersectionObserver' in window) {
-      new IntersectionObserver((entries) => {
-        visible = entries.some((e) => e.isIntersecting);
-        apply();
-      }, { rootMargin: '200px' }).observe(canvas);
-    }
+    const apply = () => { if (gradient && ready) { visible ? gradient.play() : gradient.pause(); } };
+    const start = async () => {
+      const { Gradient } = await import('../scripts/gradient.js');
+      const g = new Gradient();
+      g.initGradient('#extravagaria-gradient');
+      gradient = g;
+      const poll = setInterval(() => {
+        if (canvas.classList.contains('isLoaded')) { ready = true; clearInterval(poll); apply(); }
+      }, 100);
+    };
+    new IntersectionObserver((entries) => {
+      visible = entries.some((e) => e.isIntersecting);
+      if (visible && !gradient) start();
+      apply();
+    }, { rootMargin: '200px' }).observe(canvas);
   }
 </script>
 
@@ -1364,28 +1498,31 @@ const at = (id: string) => cats.findIndex((c) => c.id === id);
     "Hideous","Sallow","Feverish","Trembling",
   ];
   const nouns = [
-    { noun: "Corvids",    portrait: "/img/portrait-1.webp" },
-    { noun: "Sailors",    portrait: "/img/portrait-2.webp" },
-    { noun: "Vampires",   portrait: "/img/portrait-3.webp" },
-    { noun: "Surgeons",   portrait: "/img/portrait-4.webp" },
-    { noun: "Bankers",    portrait: "/img/portrait-5.webp" },
-    { noun: "Witches",    portrait: "/img/portrait-6.webp" },
-    { noun: "Rats",       portrait: "/img/portrait-7.webp" },
-    { noun: "Whores",     portrait: "/img/portrait-8.webp" },
-    { noun: "Gentlemen",  portrait: "/img/portrait-9.webp" },
-    { noun: "Ghosts",     portrait: "/img/portrait-10.webp" },
+    { noun: "Corvids",    portrait: "/img/cadavra/ink-1.webp" },
+    { noun: "Sailors",    portrait: "/img/cadavra/ink-2.webp" },
+    { noun: "Vampires",   portrait: "/img/cadavra/ink-3.webp" },
+    { noun: "Surgeons",   portrait: "/img/cadavra/ink-4.webp" },
+    { noun: "Bankers",    portrait: "/img/cadavra/ink-5.webp" },
+    { noun: "Witches",    portrait: "/img/cadavra/ink-6.webp" },
+    { noun: "Rats",       portrait: "/img/cadavra/ink-7.webp" },
+    { noun: "Whores",     portrait: "/img/cadavra/ink-8.webp" },
+    { noun: "Gentlemen",  portrait: "/img/cadavra/ink-9.webp" },
+    { noun: "Ghosts",     portrait: "/img/cadavra/ink-10.webp" },
   ];
   const colors = ["#1a5d10","#9c1c1c","#1c409c","#449f9f","#b8882a"];
 
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
   function shuffle(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
+  // Spread over the whole of the right side, from just past the text to
+  // short of the edge (their drift is about 55px either way), clear of the
+  // button bottom right.
   const layers = [
-    { cls: "cadavra-float--a", top: "22%", right: "8%" },
-    { cls: "cadavra-float--b", top: "55%", right: "12%" },
-    { cls: "cadavra-float--c", top: "38%", left: "50%" },
-    { cls: "cadavra-float--d", top: "18%", left: "38%" },
-    { cls: "cadavra-float--e", top: "60%", left: "42%" },
+    { cls: "cadavra-float--a", top: "8%", left: "8%" },
+    { cls: "cadavra-float--b", top: "54%", left: "20%" },
+    { cls: "cadavra-float--c", top: "34%", left: "40%" },
+    { cls: "cadavra-float--d", top: "12%", left: "52%" },
+    { cls: "cadavra-float--e", top: "48%", left: "0%" },
   ];
 
   const shuffledColors = shuffle(colors);
@@ -1406,10 +1543,7 @@ const at = (id: string) => cats.findIndex((c) => c.id === id);
 
       el.style.color = color;
       el.innerHTML = `
-        <div class="cadavra-float-portrait">
-          <img src="${noun.portrait}" alt="" loading="lazy" decoding="async" />
-          <div class="cadavra-float-overlay" style="background-color: ${color}"></div>
-        </div>
+        <span class="cadavra-float-portrait" style="background-color: ${color}; -webkit-mask-image: url(${noun.portrait}); mask-image: url(${noun.portrait})"></span>
         <span class="cadavra-float-text"><strong>${count}</strong> ${adj} ${noun.noun}</span>
       `;
       container.appendChild(el);
@@ -1500,14 +1634,104 @@ const at = (id: string) => cats.findIndex((c) => c.id === id);
 
       for (let i = 0; i < 5; i++) addEntry();
 
-      function scheduleNext() {
-        const delay = 800 + Math.random() * 2200;
-        setTimeout(() => {
+      // New lines come in only while the card is live (see card-live.ts),
+      // the first one at once.
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      function scheduleNext(delay = 800 + Math.random() * 2200) {
+        timer = setTimeout(() => {
           addEntry();
           scheduleNext();
         }, delay);
       }
-      scheduleNext();
+      content.closest('.project-card')!.addEventListener('card-live', (e) => {
+        clearTimeout(timer);
+        if ((e as CustomEvent).detail) scheduleNext(250);
+      });
+    }
+  }
+</script>
+
+<script>
+  // Keydraw, live, draws its drawing again the way the game draws: the
+  // keyboard (7 x 3 keys, q to m) lies over a block of the grid; a key
+  // fills its square in the current colour, space moves on to the next
+  // colour, and an arrow moves the keyboard a whole block. So: Backspace
+  // clears the board, then block by block (along the rows, there and back),
+  // each colour's keys in turn. It holds the drawing a moment and starts
+  // over. On leave, the rest of the drawing comes in at once, the keyboard
+  // goes, and the card is as it was.
+  {
+    const svg = document.querySelector<SVGSVGElement>('.keydraw-drawing');
+    const card = svg?.closest('.project-card');
+    if (svg && card) {
+      const W = 10.376, H = 10.4201;
+      const cells = [...svg.querySelectorAll<SVGRectElement>('.kd-cells rect')];
+      const kb = svg.querySelector<SVGGElement>('.kd-kb')!;
+      const keys = [...kb.querySelectorAll<SVGGElement>('.kd-key')];
+
+      type Step = { t: 'clear' } | { t: 'move'; bc: number; br: number } | { t: 'color'; fill: string } | { t: 'key'; cell: SVGRectElement; k: number };
+      const steps: Step[] = [{ t: 'clear' }];
+      const blocks = new Map<string, SVGRectElement[]>();
+      for (const cell of cells) {
+        const key = `${Math.floor(+cell.dataset.c! / 7)},${Math.floor(+cell.dataset.r! / 3)}`;
+        blocks.set(key, [...(blocks.get(key) ?? []), cell]);
+      }
+      const coords = [...blocks.keys()].map((k) => k.split(',').map(Number));
+      const rows = [...new Set(coords.map(([, br]) => br))].sort((a, b) => a - b);
+      let at = [0, 0];
+      let fill = '';
+      rows.forEach((br, n) => {
+        const inRow = coords.filter(([, r]) => r === br).map(([bc]) => bc).sort((a, b) => (n % 2 ? b - a : a - b));
+        for (const bc of inRow) {
+          // An arrow press per block on the way.
+          while (at[0] !== bc || at[1] !== br) {
+            if (at[1] !== br) at = [at[0], at[1] + Math.sign(br - at[1])];
+            else at = [at[0] + Math.sign(bc - at[0]), at[1]];
+            steps.push({ t: 'move', bc: at[0], br: at[1] });
+          }
+          const mine = blocks.get(`${bc},${br}`)!;
+          const fills = [...new Set(mine.map((c) => c.getAttribute('fill')!))];
+          for (const f of fills) {
+            if (f !== fill) { fill = f; steps.push({ t: 'color', fill: f }); }
+            for (const cell of mine.filter((c) => c.getAttribute('fill') === f)) {
+              steps.push({ t: 'key', cell, k: (+cell.dataset.r! - br * 3) * 7 + (+cell.dataset.c! - bc * 7) });
+            }
+          }
+        }
+      });
+
+      const wait = { clear: 350, move: 150, color: 130, key: 45 };
+      let i = 0;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const place = (bc: number, br: number) => { kb.style.transform = `translate(${bc * 7 * W}px, ${br * 3 * H}px)`; };
+      const run = () => {
+        const s = steps[i++];
+        if (s.t === 'clear') {
+          cells.forEach((c) => c.classList.add('off'));
+          kb.style.setProperty('--kd-color', '#fafafa');
+          place(0, 0);
+          svg.classList.add('is-drawing');
+        } else if (s.t === 'move') place(s.bc, s.br);
+        else if (s.t === 'color') kb.style.setProperty('--kd-color', s.fill);
+        else {
+          s.cell.classList.remove('off');
+          const key = keys[s.k];
+          key.classList.add('down');
+          setTimeout(() => key.classList.remove('down'), 90);
+        }
+        if (i < steps.length) timer = setTimeout(run, wait[s.t]);
+        else { i = 0; timer = setTimeout(run, 1800); }
+      };
+      const rest = () => {
+        i = 0;
+        cells.forEach((c) => c.classList.remove('off'));
+        svg.classList.remove('is-drawing');
+      };
+      card.addEventListener('card-live', (e) => {
+        clearTimeout(timer);
+        if ((e as CustomEvent).detail) { if (i === 0) run(); else timer = setTimeout(run, 0); }
+        else rest();
+      });
     }
   }
 </script>

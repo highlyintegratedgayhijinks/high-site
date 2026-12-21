@@ -5,19 +5,114 @@ interface Props {
   logo?: string;
   logoAlt?: string;
   badge?: string;
+  /** One destination: the whole card is a link to it. */
   href?: string;
+  /** More than one (a game on itch and Steam, say): the whole card opens a
+   *  little popover by its button, with a store badge for each. */
+  choices?: { href: string; badge: string; alt: string }[];
   cover?: boolean;
   /** feature: full row, taller; wide: full row; default: half a row. */
   size?: 'feature' | 'wide';
+  /** Comes alive on hover (see src/scripts/card-live.ts). A string names
+   *  the keyframes whose cycle it finishes on leave, instead of freezing. */
+  live?: boolean | string;
 }
 
-const { id, bg, logo, logoAlt = '', badge, href, cover = false, size } = Astro.props;
+const { id, bg, logo, logoAlt = '', badge, href, choices, cover = false, size, live } = Astro.props;
 ---
 
-<div class:list={['project-card', { 'card--cover': cover }, size && `card--${size}`]} id={id} style={bg ? `background: ${bg}` : ''}>
+<div class:list={['project-card', { 'card--cover': cover }, size && `card--${size}`]} id={id} style={bg ? `background: ${bg}` : ''} data-live={live ? '' : undefined} data-live-settle={typeof live === 'string' ? live : undefined}>
   <slot name="bg" />
-  {logo && <img class="card-logo" src={logo} alt={logoAlt} />}
+  {logo && <img class="card-logo" src={logo} alt={logoAlt} loading="lazy" decoding="async" />}
   <slot />
   {badge && <span class="card-badge">{badge}</span>}
   {href && <a class="card-link" href={href} aria-label={logoAlt}></a>}
+  {choices && (
+    <>
+      <button class="card-link card-link--pick" type="button" popovertarget={`${id}-pick`} aria-label={`${logoAlt}: where to get it`}></button>
+      <div class="card-pick" id={`${id}-pick`} popover>
+        {choices.map((c) => <a href={c.href}><img src={c.badge} alt={c.alt} loading="lazy" decoding="async" /></a>)}
+      </div>
+    </>
+  )}
 </div>
+
+<style is:global>
+  button.card-link--pick {
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  button.card-link--pick:focus-visible {
+    outline: 3px solid #000;
+    outline-offset: -3px;
+  }
+
+  /* The popover: in the top layer, so the card's clipping doesn't cut it;
+     placed by the script below, at the spot clicked. */
+  .card-pick {
+    inset: auto;
+    margin: 0;
+    padding: 10px;
+    border: 0;
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.06);
+  }
+
+  .card-pick:popover-open {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .card-pick a { display: block; }
+
+  .card-pick img {
+    display: block;
+    height: 40px;
+    width: auto;
+  }
+</style>
+
+<script>
+  import '../scripts/card-live';
+
+  // A card's popover opens where the card was clicked (flipped to the other
+  // side of the spot if it would run off screen); opened from the keyboard,
+  // under the card's button. Scrolling closes it.
+  let spot: { x: number; y: number } | null = null;
+  document.querySelectorAll<HTMLElement>('.card-link--pick').forEach((b) => b.addEventListener('click', (e) => {
+    spot = e.detail ? { x: e.clientX, y: e.clientY } : null;
+  }));
+
+  const place = (pop: HTMLElement) => {
+    const w = pop.offsetWidth, h = pop.offsetHeight;
+    let x: number, y: number;
+    if (spot) {
+      x = spot.x + 6 + w <= innerWidth - 8 ? spot.x + 6 : spot.x - 6 - w;
+      y = spot.y + 6 + h <= innerHeight - 8 ? spot.y + 6 : spot.y - 6 - h;
+    } else {
+      const card = pop.closest('.project-card')!;
+      const r = (card.querySelector('.card-btn') ?? card).getBoundingClientRect();
+      x = r.left;
+      y = r.bottom + 8 + h <= innerHeight - 8 ? r.bottom + 8 : r.top - 8 - h;
+    }
+    pop.style.left = `${Math.min(Math.max(8, x), innerWidth - w - 8)}px`;
+    pop.style.top = `${Math.min(Math.max(8, y), innerHeight - h - 8)}px`;
+  };
+
+  // Before it shows (its size isn't known yet), then again once it has one.
+  document.querySelectorAll<HTMLElement>('.card-pick').forEach((pop) => {
+    pop.addEventListener('beforetoggle', (e) => { if ((e as ToggleEvent).newState === 'open') place(pop); });
+    pop.addEventListener('toggle', (e) => { if ((e as ToggleEvent).newState === 'open') place(pop); });
+  });
+  addEventListener('scroll', () => {
+    document.querySelectorAll<HTMLElement>('.card-pick:popover-open').forEach((p) => p.hidePopover());
+  }, { passive: true });
+  addEventListener('resize', () => {
+    document.querySelectorAll<HTMLElement>('.card-pick:popover-open').forEach((p) => p.hidePopover());
+  });
+</script>

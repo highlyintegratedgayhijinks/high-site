@@ -1,0 +1,99 @@
+<!doctype html>
+<!-- The flying-pigs crowd of the HIGH homepage card, flying, as a seamless loop.
+     window.setup(opts) lays the crowd out exactly as flying-pigs.html / half.html do
+     and plans each pig's laps; window.frame(f) returns frame f as a PNG data URL
+     (transparent). Open headless at device scale 2. -->
+<html><head><meta charset="utf-8">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
+</head><body style="margin:0">
+<div id="pighost" style="position:relative;width:200px;height:200px"></div>
+<script type="module">
+import { rng } from './flying-pigs.js';
+import { prepare, drawFrame } from './flying-pigs-loop.js';
+
+// half.html's layout, word for word, with its knobs as arguments.
+// Extra knobs (off: half.html exactly): tailK, a pig's centre at least tailK * k from the left edge
+// (so its trails end inside the picture); bigX / bigK, pigs of k >= bigK centred right of bigX.
+function layout(seed, count, kLeast, W, H, X0, LIFT, S, { tailK = 0, bigX = 0, bigK = Infinity } = {}) {
+  const rand = rng(seed);
+  const pigs = [];
+  const sizes = Array.from({ length: count }, (_, i) => (34 * Math.pow(0.9, i) + 4) * S);
+  const kMin = sizes.at(-1), kMax = sizes[0];
+  for (const k of sizes.map((k) => Math.max(k, kLeast))) {
+    const r = k * 1.45;
+    const t = (k - kMin) / (kMax - kMin);
+    const yLo = r * 0.5 + t * (H * 0.62 - r * 0.5), yHi = H - r * 0.45;
+    let best = null, bestGap = -Infinity;
+    for (let tries = 0; tries < 3000; tries++) {
+      const xLo = Math.max(X0 + r * 0.6, tailK * k, k >= bigK ? bigX : -Infinity);
+      const x = xLo === X0 + r * 0.6 ? X0 + r * 0.6 + rand() * (W - X0 - r * 1.2) : xLo + rand() * (W - r * 0.6 - xLo), y = yLo + rand() * Math.max(0, yHi - yLo);
+      let gap = Infinity;
+      for (const q of pigs) gap = Math.min(gap, Math.hypot(q.x - x, (q.y - y) * 1.4) - (q.r + r) * 0.8);
+      if (gap > 0) { best = { x, y }; break; }
+      if (gap > bestGap) { bestGap = gap; best = { x, y }; }
+    }
+    pigs.push({ ...best, k, r });
+  }
+  for (const q of pigs) q.y -= LIFT;
+  return pigs;
+}
+
+let plan = null;
+// opts: seed, count, kMin, W, H, X0, LIFT, S (the layout, CSS px); outW, outH, ox, oy (the picture
+// and where the layout sits in it, CSS px); fadeLeft (pigs fade in at the left edge); T, fps, speed (CSS px/s).
+window.setup = (o) => {
+  const dpr = window.devicePixelRatio;
+  const pigs = layout(o.seed, o.count, o.kMin, o.W, o.H, o.X0, o.LIFT, o.S, o.extra).map((g) => ({ ...g, x: g.x + o.ox, y: g.y + o.oy }));
+  const prepared = prepare(pigs, document.getElementById('pighost'));
+  const Wd = o.outW * dpr, Hd = o.outH * dpr, N = Math.round(o.T * o.fps);
+  const SQ5 = Math.sqrt(5);
+  // The trails fade over the picture's leftmost band (no wider than the still's leftmost trail,
+  // so the still is untouched); a pig's body fades in over its first fadeIn device px past the
+  // left edge (all of the still's pigs are past that).
+  const band = o.fadeLeft ? Math.max(0, Math.min(o.band * dpr, Math.min(...prepared.map((g) => g.all[0])) - 2)) : 0;
+  const fadeIn = o.fadeLeft ? o.fadeIn * dpr : 0;
+  const alphaAt = (g, u) => {
+    if (!fadeIn) return 1;
+    const left = g.box[0] + 2 * u;
+    if (left >= fadeIn) return 1;
+    if (left <= 0) return 0;
+    const a = left / fadeIn;
+    return a * a * (3 - 2 * a);
+  };
+  const seen = (g, u) => alphaAt(g, u) > 0 && g.all[2] + 2 * u > 0 && g.all[0] + 2 * u < Wd && g.all[3] + u > 0 && g.all[1] + u < Hd;
+  const info = [];
+  // Each pig flies its path from out of sight (u = -a) to out of sight (u = b), and is repeated along
+  // it every P steps (P >= a and b, so the still shows each pig once; P ~ (a + b) / density, so the
+  // crowd stays about as thick as the still's). It travels n P steps in T: whole periods, a seamless loop.
+  const laps = prepared.map((g) => {
+    if (alphaAt(g, 0) < 1 || !seen(g, 0)) throw new Error('a pig is not whole in the still');
+    let a = 0; while (seen(g, -a)) a++;
+    let b = 0; while (seen(g, b)) b++;
+    const P = Math.max(a, b, Math.ceil((a + b) / o.density));
+    const stepsT = o.speed * o.T * dpr / SQ5;   // steps in T at the wanted speed
+    const n = Math.max(1, Math.round(stepsT / P));
+    info.push({ k: +g.k.toFixed(1), a, b, P, laps: n, speed: +(n * P * SQ5 / dpr / o.T).toFixed(1) });
+    return { a, b, P, n };
+  });
+  const tails = prepared.map((g) => [Math.round(g.all[0]), Math.round(g.box[0]), Math.round(g.box[2]), Math.round(g.box[3])]);
+  plan = { o, prepared, laps, alphaAt, Wd, Hd, N, dpr, SQ5, band };
+  return { N, band, info, tails };
+};
+// Every copy of every pig in sight at frame f.
+window.draws = (f) => {
+  const { laps, N, prepared, alphaAt } = plan, out = [];
+  laps.forEach((L, i) => {
+    const s = (L.n * L.P * (f % N)) / N;          // steps travelled
+    const m = Math.round(s) % L.P;
+    for (let j = Math.floor((-L.a - m) / L.P); m + j * L.P < L.b; j++) {
+      const u = m + j * L.P;
+      if (u <= -L.a) continue;
+      out.push({ i, u, alpha: alphaAt(prepared[i], u) });
+    }
+  });
+  return out;
+};
+window.frame = (f) => drawFrame(plan.Wd, plan.Hd, plan.prepared, window.draws(f), plan.band).toDataURL('image/png');
+window.ready = true;
+</script>
+</body></html>
