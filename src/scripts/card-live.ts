@@ -23,7 +23,9 @@ const cards = [...document.querySelectorAll<HTMLElement>('.project-card[data-liv
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const hover = matchMedia('(hover: hover) and (pointer: fine)');
 
-const SETTLE_MAX = 12000;
+// Only a backstop, so longer than the longest cycle (Atlas's, 14 s): cutting a
+// cycle short freezes the card away from its rest state.
+const SETTLE_MAX = 20000;
 
 function setLive(card: HTMLElement, on: boolean) {
   if (on && still.matches) on = false;
