@@ -28,7 +28,8 @@ const cats: { id: string; name: string; short?: string; color: string; ink: stri
       ['abesmith', 'b'], ['voidjunker', 'b'],
       ['dejanuit', 'b'], ['burglarize', 'b'],
       ['micropigs', 'b'], ['corerelay', 'b'],
-      ['station-epsilon', 's'], ['wizards-bay', 's'], ['shipshape-ios', 's'],
+      ['eanasir', 'b'], ['transient', 'b'],
+      ['wizards-bay', 's'], ['shipshape-ios', 's'],
       ['shaperino', 's'], ['iwanttoplaythisgame', 's'],
     ],
   },
@@ -50,12 +51,50 @@ const cats: { id: string; name: string; short?: string; color: string; ink: stri
   },
   {
     id: 'reference', name: 'Reference', color: '#7f9cf5', ink: '#000',
-    tiles: [['atlas', 's'], ['highducks', 's'], ['pkers', 's'], ['mundialazo', 's'], ['vexillomania', 's']],
+    tiles: [
+      ['atlas', 'b'], ['vexillomania', 'b'],
+      ['elementor', 'b'], ['mundialazo', 'b'],
+      ['highducks', 'b'], ['pkers', 'b'],
+    ],
+  },
+  {
+    // The toy box: one card for toys.hijinks.uno, the toys too small for a
+    // card of their own.
+    id: 'toys', name: 'Toys', color: '#ffd27a', ink: '#000',
+    tiles: [['hightoys', 'b']],
   },
 ];
 
+// Being tried on /future/ only: the incremental games as their own
+// category, after Games, which gives them up.
+const incrementals: Tile[] = [
+  ['micropigs', 'b'], ['corerelay', 'b'], ['eanasir', 'b'], ['transient', 'b'],
+  ['shaperino', 's'], ['iwanttoplaythisgame', 's'],
+];
+if (future) {
+  const inc = new Set(incrementals.map(([id]) => id)), games = cats[0];
+  games.tiles = games.tiles.filter(([id]) => !inc.has(id));
+  cats.splice(1, 0, { id: 'incrementals', name: 'Incrementals', color: '#5be37a', ink: '#000', tiles: incrementals });
+}
+
 const html = await renderCards(Astro.slots, [...cats.flatMap((c) => c.tiles.map((t) => t[0])), 'newsletter'], future);
 const shown = (c: (typeof cats)[number]) => c.tiles.filter(([id]) => id in html);
+
+// A small card left alone on its row takes half the row instead of
+// stretching across it (it would read as one long strip). Which card that is
+// depends on the layout, so lay the rows out as the flex line will: three
+// to a row (big half, small a third) and two to a row (both halves).
+function lone(tiles: Tile[], twoUp: boolean): Set<string> {
+  const W = 1200, gap = 12, width = (size: Tile[1]) => (twoUp || size === 'b' ? (W - gap) / 2 : (W - 2 * gap) / 3);
+  const rows: Tile[][] = [];
+  let used = Infinity;
+  for (const t of tiles) {
+    const w = width(t[1]);
+    if (used + gap + w > W + 0.5) { rows.push([t]); used = w; }
+    else { rows[rows.length - 1].push(t); used += gap + w; }
+  }
+  return new Set(rows.filter((r) => r.length === 1 && r[0][1] === 's').map((r) => r[0][0]));
+}
 ---
 
 <div class="shelf catalog" style={`--rail-n: ${cats.length}`}>
@@ -63,11 +102,11 @@ const shown = (c: (typeof cats)[number]) => c.tiles.filter(([id]) => id in html)
     {cats.map((c, i) => (
       <section class="cat shelf-cat" id={c.id} aria-label={c.name} style={`--i: ${i}`}>
         <div class="shelf-grid">
-          {shown(c).map(([id, size]) => (
-            <div class:list={['shelf-tile', size === 'b' && 'shelf-tile--b']}>
+          {[[shown(c), lone(shown(c), false), lone(shown(c), true)] as const].map(([tiles, lone3, lone2]) => tiles.map(([id, size]) => (
+            <div class:list={['shelf-tile', size === 'b' && 'shelf-tile--b', lone3.has(id) && 'shelf-tile--lone-3', lone2.has(id) && 'shelf-tile--lone-2']}>
               <Fragment set:html={html[id]} />
             </div>
-          ))}
+          )))}
         </div>
       </section>
     ))}
@@ -129,6 +168,14 @@ const shown = (c: (typeof cats)[number]) => c.tiles.filter(([id]) => id in html)
   /* Narrower: two to a row, big or small. */
   @container shelf (max-width: 979px) {
     .shelf-tile { flex-basis: calc((100% - 12px) / 2); }
+  }
+
+  /* A small card alone on its row takes half of it (see lone() above). */
+  @container shelf (min-width: 980px) {
+    .shelf-tile--lone-3 { flex: 0 1 calc((100% - 12px) / 2); }
+  }
+  @container shelf (min-width: 620px) and (max-width: 979px) {
+    .shelf-tile--lone-2 { flex-grow: 0; }
   }
 
   /* Narrow: one to a row. */

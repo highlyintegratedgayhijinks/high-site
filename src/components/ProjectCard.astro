@@ -19,17 +19,25 @@ interface Props {
 }
 
 const { id, bg, logo, logoAlt = '', badge, href, choices, cover = false, size, live } = Astro.props;
+
+// The card's link is empty (an overlay over the whole card), so it needs a
+// name of its own: logoAlt, or else the alt of the card's first image that
+// has one, which is its logo.
+const inner = await Astro.slots.render('default');
+const altMatch = inner.match(/<img\b[^>]*?\balt="([^"]+)"/);
+const decode = (t: string) => t.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const label = logoAlt || (altMatch ? decode(altMatch[1]) : id);
 ---
 
 <div class:list={['project-card', { 'card--cover': cover }, size && `card--${size}`]} id={id} style={bg ? `background: ${bg}` : ''} data-live={live ? '' : undefined} data-live-settle={typeof live === 'string' ? live : undefined}>
   <slot name="bg" />
   {logo && <img class="card-logo" src={logo} alt={logoAlt} loading="lazy" decoding="async" />}
-  <slot />
+  <Fragment set:html={inner} />
   {badge && <span class="card-badge">{badge}</span>}
-  {href && <a class="card-link" href={href} aria-label={logoAlt}></a>}
+  {href && <a class="card-link" href={href} aria-label={label}></a>}
   {choices && (
     <>
-      <button class="card-link card-link--pick" type="button" popovertarget={`${id}-pick`} aria-label={`${logoAlt}: where to get it`}></button>
+      <button class="card-link card-link--pick" type="button" popovertarget={`${id}-pick`} aria-label={`${label}: where to get it`}></button>
       <div class="card-pick" id={`${id}-pick`} popover>
         {choices.map((c) => <a href={c.href}><img src={c.badge} alt={c.alt} loading="lazy" decoding="async" /></a>)}
       </div>

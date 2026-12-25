@@ -43,7 +43,12 @@ forgotten one looks like.
 
 ```bash
 curl -sI https://hijinks.uno/ | head -3                                    # 200, nginx
+curl -s https://hijinks.uno/ | grep -o '<a line the change added>'         # the change is live
 ```
+
+A 200 proves nothing on its own: a missing path (`/ident/`, `/worldmatrix/`)
+answers 200 with the homepage itself, title and all. Prove a change by a string
+it added, and a page by content only it has.
 
 ## Gotchas
 

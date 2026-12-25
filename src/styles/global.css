@@ -425,6 +425,7 @@ main > *:not(.catalog):not(.icon-column) {
 #keydraw .card-btn { background: #fff; color: #444; }
 #shaperino .card-btn { background: #444; color: #fff; }
 #micropigs .card-btn { background: #ff2e7e; color: #000; border-radius: 0; }
+#vexillomania .card-btn { background: #0c1c3a; color: #fff; border-radius: 0; }
 /* The button sits in the card's bottom-right corner; on a small card
    (480px or less) it goes back under the text. Extravagaria's, Yarda's and
    Cadavra's text takes only the left half of the card, so their corner is
@@ -448,6 +449,7 @@ main > *:not(.catalog):not(.icon-column) {
     bottom: auto;
   }
 }
+
 
 #abesmith .card-btn { background: #6cf500; color: #000; }
 #voidjunker .card-btn { background: #e8431f; color: #fff; }
@@ -577,10 +579,7 @@ main > *:not(.catalog):not(.icon-column) {
 }
 
 #vexillomania {
-  background:
-    radial-gradient(circle at 8% 0%, rgba(198,149,43,0.16), transparent 22%),
-    radial-gradient(circle at 100% 10%, rgba(51,92,129,0.12), transparent 20%),
-    linear-gradient(180deg, #faf5ea 0%, #efe6d4 100%);
+  background: #c4d6e3;
 }
 
 #extravagaria {
@@ -712,11 +711,13 @@ main > *:not(.catalog):not(.icon-column) {
 #worldr .card-tags span { color: #7f8996; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.10); }
 
 /* A halo of the card's ground under the text, so it reads over the map. */
-#atlas .card-desc   { color: #d2cbc1; text-shadow: 0 0 2px #1c1814, 0 0 6px #1c1814, 0 0 12px #1c1814, 0 0 18px rgba(28,24,20,0.8); }
+#atlas .card-desc   { max-width: calc(100% - 210px); color: #d2cbc1; text-shadow: 0 0 2px #1c1814, 0 0 6px #1c1814, 0 0 12px #1c1814, 0 0 18px rgba(28,24,20,0.8); }
+@container (max-width: 480px) { #atlas .card-desc { max-width: none; } }   /* its button under the words */
 #atlas .atlas-logo  { filter: drop-shadow(0 0 4px #1c1814) drop-shadow(0 0 12px #1c1814); }
 #atlas .card-tags span  { color: #8a8278; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); }
 
-#mundialazo .card-desc  { color: rgba(247,240,223,0.74); }
+/* White: the most #1b7cff allows (3.9:1); the old muted beige was 2.5:1. */
+#mundialazo .card-desc  { color: #fff; }
 #mundialazo .card-tags span { color: rgba(247,240,223,0.55); background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.18); }
 
 #extravagaria .card-desc  { color: rgba(255,255,255,0.35); max-width: min(420px, calc(50% - 64px)); }
@@ -727,8 +728,7 @@ main > *:not(.catalog):not(.icon-column) {
 
 
 /* Light cards — dark text */
-#vexillomania .card-desc  { color: #667085; }
-#vexillomania .card-tags span { color: #667085; background: rgba(30,36,48,0.06); border: 1px solid rgba(30,36,48,0.12); }
+#vexillomania .card-desc  { color: #3d4f6b; }
 
 #redattolo .card-desc  { color: #4a5568; }
 #redattolo .card-tags span { color: #4a5568; background: rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.10); }
@@ -747,7 +747,7 @@ main > *:not(.catalog):not(.icon-column) {
 .worldr-logo    { height: 50px; width: auto; }
 .atlas-logo     { height: 36px; width: auto; }
 .mundialazo-logo { height: 46px; width: auto; }
-.vexillomania-logo { height: 32px; width: auto; }
+.vexillomania-logo { width: min(294px, 100%); height: auto; }
 .yarda-logo     { height: 36px; width: auto; background: #2ac53a; padding: 8px 12px; border-radius: 4px; }
 
 /* ---- Yarda carousel ---- */
@@ -812,17 +812,6 @@ main > *:not(.catalog):not(.icon-column) {
 .chromle-logo   { height: 48px; width: auto; }
 .keydraw-logo   { width: 70%; height: auto; max-width: 190px; }
 .shaperino-logo { width: 80%; height: auto; max-width: 200px; }
-
-/* ---- Vexillomania name ---- */
-
-.vexillomania-name {
-  font-family: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
-  font-size: 22px;
-  font-weight: 700;
-  color: #1e2430;
-  letter-spacing: 0.01em;
-  line-height: 1;
-}
 
 /* ---- Extravagaria logo (rotated 90deg CCW from vertical source) ---- */
 
@@ -1175,8 +1164,8 @@ main > *:not(.catalog):not(.icon-column) {
    2000x568 -- the widest card at 2x -- and cover the card the same way, so
    they stay registered at every width. The lab checks the hull against this
    card's wordmark and badges at every width from 824 to 1000px, which is the
-   range the ship is shown at; below a 900px viewport it is hidden (see the
-   responsive rules) and the sky carries the card alone. */
+   range the ship is shown at full width; narrower cards shift the art (the
+   container rules below) so the ship stays in view. */
 .voidjunker-sky,
 .voidjunker-ship {
   position: absolute;
@@ -1197,6 +1186,13 @@ main > *:not(.catalog):not(.icon-column) {
   #voidjunker .card-inner {
     background: linear-gradient(90deg, #05070c 0, #05070c 50px, rgba(5, 7, 12, 0.6) 150px, transparent 280px);
   }
+}
+
+/* A phone's card: the art slides left, so the hauler comes in on the right
+   and its rock sits behind the wordmark. */
+@container (max-width: 480px) {
+  .voidjunker-sky,
+  .voidjunker-ship { object-position: 20% center; transform: none; }
 }
 
 /* The wordmark is pixel art baked at exactly 240x109, one art pixel per CSS
@@ -1596,6 +1592,15 @@ main > *:not(.catalog):not(.icon-column) {
   z-index: 2;
 }
 
+/* Keyboard focus, drawn inside the card (its overflow: hidden clips any
+   ring outside): black with white within, so it shows on dark cards and
+   light ones alike. */
+.card-link:focus-visible {
+  outline: 3px solid #000;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 6px #fff;
+}
+
 /* ---- Badge ---- */
 .card-badge {
   position: absolute;
@@ -1759,7 +1764,30 @@ footer {
   color: #667085;
 }
 
+/* The narrowest cards (a 320px phone): less padding, a smaller title, and
+   the form the width of the card, so the field shrinks to fit beside its
+   button instead of running under the frame. */
+@container (max-width: 340px) {
+  #newsletter .card-inner { padding: 26px 24px; gap: 10px; }
+  .newsletter-title { font-size: 24px; }
+  #newsletter .newsletter-form { align-self: stretch; }
+  #newsletter .newsletter-input { width: auto; flex: 1 1 0; min-width: 0; }
+}
+
 /* ---- Color utilities ---- */
+
+/* Read aloud and indexed, never seen. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
 
 .cyan { color: var(--cyan); }
 .red  { color: var(--red); }
@@ -1844,8 +1872,16 @@ footer {
     height: auto;
   }
 
+  /* The tagline stays, under the logo, so a phone still says what HIGH is:
+     the info box dissolves, the icons go above the logo and the tagline
+     below it. */
+  .header-info {
+    display: contents;
+  }
+
   .tagline {
-    display: none;
+    order: 1;
+    margin-top: 14px;
   }
 
   .header-left {
@@ -1860,18 +1896,12 @@ footer {
     height: auto;
   }
 
-  .header-info {
-    width: 100%;
-    padding: 0;
-    order: -1;
-  }
-
   .social-icons {
+    order: -1;
     width: 100%;
     justify-content: space-between;
   }
 
-  .voidjunker-ship,
   .voidjunker-clip,
   .mindvalley-pattern {
     display: none;
@@ -1990,7 +2020,9 @@ footer {
   image-rendering: pixelated;
 }
 
+/* Kept clear of the button in the corner. */
 #burglarize .card-desc {
+  max-width: min(480px, calc(100% - 110px));
   color: #cfd6d1;
   text-shadow: 0 0 2px #000, 0 0 8px #000;
 }
@@ -2134,10 +2166,9 @@ footer {
   background: #f7f2e8 url('/img/highducks/paper.png') repeat;
 }
 
-#highducks .card-inner {
-  right: 46%;
-  padding-right: 8px;
-}
+/* The line stays on the left, clear of the art (a cap on the line only: the
+   logo keeps its own size); the button keeps its corner. */
+#highducks .card-desc { max-width: calc(54% - 8px); }
 
 .highducks-logo {
   width: 100%;
@@ -2222,10 +2253,8 @@ footer {
   pointer-events: none;
 }
 
-#pkers .card-inner {
-  right: 44%;
-  padding-right: 8px;
-}
+/* The words stay on the left, clear of the art; the button keeps its corner. */
+#pkers .card-desc { max-width: calc(56% - 8px); }
 
 .pkers-logo {
   width: 100%;
@@ -2237,6 +2266,431 @@ footer {
 #pkers .card-desc { color: #e4d9f7; font-size: 13px; text-shadow: 0 0 8px #120a1f, 0 0 16px #120a1f; }
 #pkers .card-btn { background: #ffb800; color: #120a1f; }
 
+/* ---- Mundialazo ----
+   The site's blue, and on the right the World Cup mascots from its header,
+   1966 to 2018, posed like a team photo: four at the back, three in front.
+   Every one at its own proportions (flex: none, height only); --h, the
+   back row's height, follows the card's width so both rows fit its right
+   half. */
+.mz-parade {
+  --h: clamp(64px, 19cqw, 100px);
+  position: absolute;
+  right: 14px;
+  bottom: 8px;
+  width: calc(50% - 14px);
+  height: calc(var(--h) * 1.8);
+  pointer-events: none;
+}
+
+.mz-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.mz-row:first-child { bottom: calc(var(--h) * 0.75); }
+.mz-row:last-child { bottom: 0; }
+
+.mz-row img {
+  flex: none;
+  height: var(--h);
+  width: auto;
+  margin-left: calc(var(--h) * -0.2);
+  filter: drop-shadow(0 3px 4px rgba(0, 24, 80, 0.35));
+}
+
+.mz-row:last-child img { height: calc(var(--h) * 1.1); }
+.mz-row img:first-child { margin-left: 0; }
+
+/* The words stay on the left, clear of the art; the button keeps its corner. */
+#mundialazo .card-desc { max-width: calc(52% - 8px); }
+
+/* ---- Vexillomania ----
+   The site's flat sky and its wall of flags: six rows, each a strip of
+   country flags (a colour run, sorted as the site sorts them) drawn twice
+   so it loops. Height only, flex: none: every flag keeps its proportions.
+   Live, the rows slide half their width, odd ones left, even ones right. */
+.vx-wall {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  overflow: hidden;
+  pointer-events: none;
+  /* Faint under the words (they end about 320px in), then a long fade up
+     to full past them. */
+  -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.1) 0, rgb(0 0 0 / 0.1) 300px, #000 440px);
+  mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.1) 0, rgb(0 0 0 / 0.1) 300px, #000 440px);
+}
+
+.vx-row {
+  display: flex;
+  width: max-content;
+  animation: vx-slide 70s linear infinite paused;
+}
+
+.vx-row:nth-child(even) { animation-direction: reverse; }
+.vx-row:nth-child(2) { animation-duration: 64s; }
+.vx-row:nth-child(3) { animation-duration: 76s; }
+.vx-row:nth-child(4) { animation-duration: 60s; }
+.vx-row:nth-child(5) { animation-duration: 72s; }
+.vx-row:nth-child(6) { animation-duration: 66s; }
+
+.vx-row img {
+  flex: none;
+  height: 26px;
+  width: auto;
+}
+
+@keyframes vx-slide {
+  to { transform: translateX(-50%); }
+}
+
+#vexillomania.is-live .vx-row { animation-play-state: running; }
+
+/* The words stay left of the wall; the button keeps its corner. */
+#vexillomania .vexillomania-logo,
+#vexillomania .card-desc { max-width: calc(max(38%, 352px) - 36px); }
+
+/* A narrow card keeps two rows of the wall, across its top. */
+@container (max-width: 380px) {
+  #vexillomania .vx-wall {
+    display: flex;
+    left: 0;
+    bottom: auto;
+    top: 18px;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px calc(100% - 40px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 40px calc(100% - 40px), transparent);
+  }
+  #vexillomania .vx-row:not(:nth-child(3), :nth-child(5)) { display: none; }
+}
+
+/* ---- Transient ----
+   Its sky and its egg (a picture 300px tall, the egg three quarters of the
+   way across); left of the picture, the card's gradient is the same band of
+   sky, and the picture's edge fades into it. */
+#transient {
+  background: linear-gradient(180deg, #91bceb 0%, #a9c0e8 25%, #cecce5 50%, #e4cfe1 75%, #eec5d3 100%);
+}
+
+.transient-sky {
+  position: absolute;
+  top: -43px;
+  left: calc(74% - 257px);
+  height: 300px;
+  width: auto;
+  max-width: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 90px);
+  mask-image: linear-gradient(90deg, transparent, #000 90px);
+  pointer-events: none;
+}
+
+/* On a narrow card the egg goes further right, clear of the name. */
+@container (max-width: 420px) {
+  .transient-sky { left: calc(86% - 257px); }
+}
+
+.transient-title { width: 170px; height: auto; }
+#transient .card-desc { color: #1d1235; max-width: 62%; }
+#transient .card-btn { background: rgba(255, 255, 255, 0.7); color: #1d1235; border-radius: 999px; }
+
+/* ---- Ea-nasir's Quality Copper ----
+   The yard at the card's full height on the right, its lapis tiles fading
+   into the card's own lapis on the left, darkened under the words (::after, so it lies over the picture) as the
+   game's link preview is. Clay for the button, no rounding: the game wants
+   nothing that looks like a pill. */
+#eanasir {
+  background: #1b3e8f;
+}
+
+.eanasir-yard {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  width: auto;
+  max-width: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 120px);
+  mask-image: linear-gradient(90deg, transparent, #000 120px);
+  pointer-events: none;
+}
+
+#eanasir::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(7 14 42 / 0.9) 0, rgb(7 14 42 / 0.75) 34%, transparent 62%);
+  pointer-events: none;
+}
+
+.eanasir-title { width: 176px; height: auto; }
+#eanasir .card-desc { color: rgb(255 244 218 / 0.85); max-width: 55%; }
+#eanasir .card-btn { background: #e3b47e; color: #3f1a0b; border-radius: 0; font-weight: 700; }
+
+/* ---- Wizard's Bay ----
+   The bay from the title screen, its towers to the right; the name in
+   gold over the darker water and hills on the left. */
+#wizards-bay {
+  background: #10161f;
+}
+
+.wb-bay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 70% 55%;
+  pointer-events: none;
+}
+
+#wizards-bay::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, rgb(6 8 14 / 0.75) 0, rgb(6 8 14 / 0.35) 45%, transparent 70%);
+  pointer-events: none;
+}
+
+/* Drawn without the game's soft shadow (it would be trimmed into the
+   picture as empty space under the letters); a tighter one here. */
+.wb-title {
+  width: min(270px, 80%);
+  height: auto;
+  filter: drop-shadow(0 3px 5px rgb(4 3 10 / 0.7));
+  /* As Abe Smith's: the line is spaced from the logo's baseline, not from its
+     box. Rows 129-156 of 157 are only the y's descender, 28/717 of the width. */
+  margin-bottom: calc(min(270px, 80%) * -28 / 717);
+}
+#wizards-bay .card-btn { background: #e2b85a; color: #1d1408; }
+#wizards-bay .card-desc { color: #e8dcc0; text-shadow: 0 1px 4px rgb(4 3 10 / 0.8); }
+
+/* ---- Ship Shape for iPhone ----
+   The room as the game renders it, the whole picture at the card's size
+   (cover: a narrower card loses some wall at the sides, the TV kept right
+   of centre). A soft shade on the left under the words. */
+#shipshape-ios {
+  background: #5a2a1e;
+}
+
+.ssios-room {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% center;
+  pointer-events: none;
+}
+
+#shipshape-ios::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, rgb(30 12 8 / 0.55) 0, rgb(30 12 8 / 0.25) 40%, transparent 60%);
+  pointer-events: none;
+}
+
+.ssios-icon {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+}
+
+.ssios-name {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.6), 0 0 12px rgb(0 0 0 / 0.35);
+}
+
+#shipshape-ios .card-desc { color: #fff; margin-top: -6px; text-shadow: 0 1px 2px rgb(0 0 0 / 0.7); }
+#shipshape-ios .card-btn { background: #f5d21c; color: #1a1a1a; }
+
+/* ---- Elementor ----
+   Its dark, its name, and its periodic table of raised tiles on the right,
+   fading out under the words. Live, the table recolours as the site's
+   "Colour by" does: the other colourings are layers over the family one,
+   each fading in at its turn; all fade out together at the cycle's end, so
+   every cycle ends on family, where the card settles on leave (live="el-ion"
+   in Home.astro). */
+#elementor {
+  background: #17191c;
+}
+
+.el-table {
+  position: absolute;
+  top: -6px;
+  right: -14px;
+  height: 330px;
+  aspect-ratio: 1100 / 613;
+  pointer-events: none;
+}
+
+/* The site's dark over the table under the words, nearly solid, so the
+   pastel tiles never sit behind the name or the line (::after: above the
+   table, below .card-inner). */
+#elementor::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(23 25 28 / 0.96) 0, rgb(23 25 28 / 0.9) 50%, rgb(23 25 28 / 0) 72%);
+  pointer-events: none;
+}
+@container (max-width: 480px) {
+  #elementor::after {
+    background: linear-gradient(90deg, rgb(23 25 28 / 0.96) 0, rgb(23 25 28 / 0.9) 62%, rgb(23 25 28 / 0.2) 92%);
+  }
+}
+
+.el-table img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.el-shade {
+  opacity: 0;
+  animation: 8s linear infinite paused;
+}
+.el-shade--origin { animation-name: el-origin; }
+.el-shade--discovery { animation-name: el-discovery; }
+.el-shade--ion { animation-name: el-ion; }
+#elementor:is(.is-live, .is-settling) .el-shade { animation-play-state: running; }
+
+@keyframes el-origin    { 0%, 21% { opacity: 0; } 25%, 95% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes el-discovery { 0%, 46% { opacity: 0; } 50%, 95% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes el-ion       { 0%, 71% { opacity: 0; } 75%, 95% { opacity: 1; } 100% { opacity: 0; } }
+
+.elementor-logo {
+  width: min(240px, 70%);
+  height: auto;
+}
+
+#elementor .card-desc { color: rgb(232 235 239 / 0.8); max-width: min(300px, calc(100% - 150px)); }
+#elementor .card-btn {
+  background: #e9d7a5;
+  color: #1a1e24;
+  border-radius: 0;
+  box-shadow: 1px 1px 0 #70674f, 2px 2px 0 #70674f, 3px 3px 0 #70674f, 4px 4px 0 #70674f;
+}
+
+/* ---- HIGH Toys ----
+   toys.hijinks.uno's own look: its liquid background (here in CSS, the
+   site's mint and orange half and half with pale tints of both), its
+   sticker logo tilted as on the page, and its toys as the site shows them,
+   white stickers with a thick black edge and a solid black shadow, laid
+   down a little askew. Narrower cards keep fewer of them. */
+#hightoys {
+  background: #fff4dc;
+}
+
+.toys-liquid {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 90% at 8% 20%, #9cf0c6 0%, transparent 70%),
+    radial-gradient(ellipse 55% 80% at 92% 85%, #ffd27a 0%, transparent 70%),
+    radial-gradient(ellipse 50% 70% at 60% 10%, #ffe2a6 0%, transparent 70%),
+    radial-gradient(ellipse 45% 70% at 35% 100%, #b4f4d4 0%, transparent 70%),
+    linear-gradient(120deg, #e6fbf0 0%, #fff4dc 100%);
+  pointer-events: none;
+}
+
+/* The SVG at its own proportions (534 x 297), 200px wide as on the site.
+   The logo alone, no line and no button, in the middle of its side. */
+.toys-logo {
+  width: 200px;
+  height: auto;
+  transform: rotate(-4deg);
+  transform-origin: left center;
+}
+
+#hightoys .card-inner {
+  right: calc(100% - 260px);
+  padding-right: 8px;
+  justify-content: center;
+}
+
+.toys-stickers {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 260px;
+  right: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* Laid down overlapping a little, each over the one before. */
+.toys-sticker + .toys-sticker { margin-left: -16px; }
+
+.toys-sticker {
+  --shadow: 4px 6px;
+  flex: 0 1 200px;
+  min-width: 0;
+  padding: 7px 7px 8px;
+  background: #fff;
+  border: 3px solid #000;
+  border-radius: 12px;
+  box-shadow: var(--shadow) 0 #000;
+  transform: rotate(3deg);
+  transition: translate 0.1s ease, box-shadow 0.1s ease;
+}
+
+.toys-sticker:nth-child(1) { transform: translateY(4px) rotate(-3deg); }
+.toys-sticker:nth-child(2) { transform: translateY(-6px) rotate(2deg); transition-delay: 0.04s; }
+.toys-sticker:nth-child(3) { transform: translateY(3px) rotate(-1.5deg); transition-delay: 0.08s; }
+.toys-sticker:nth-child(4) { transform: translateY(-3px) rotate(2.5deg); transition-delay: 0.12s; }
+
+.toys-sticker img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 5px;
+}
+
+.toys-sticker strong {
+  display: block;
+  padding: 6px 2px 0;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 14px;
+  letter-spacing: -0.02em;
+  color: #111;
+}
+
+#hightoys.is-live .toys-sticker {
+  translate: var(--shadow);
+  box-shadow: 0 0 0 #000;
+}
+
+/* The toys card keeps three stickers, then two, then one, as it narrows. */
+@container (max-width: 960px) {
+  .toys-sticker:nth-child(4) { display: none; }
+}
+@container (max-width: 760px) {
+  .toys-sticker:nth-child(3) { display: none; }
+}
+@container (max-width: 540px) {
+  .toys-sticker:nth-child(2) { display: none; }
+}
+
 /* Narrower cards keep two of the panels, so they stay clear of the wordmark. */
 @container (max-width: 470px) {
   .highducks-panel:nth-child(3) {
@@ -2247,14 +2701,18 @@ footer {
 /* On the narrowest cards the art goes and the text has the card. */
 @container (max-width: 380px) {
   .highducks-panels,
+  .mz-parade,
+  .vx-wall,
+  .toys-stickers,
   .pkers-hero {
     display: none;
   }
 
-  #highducks .card-inner,
-  #pkers .card-inner {
+  #vexillomania .card-inner,
+  #hightoys .card-inner {
     right: 0;
   }
+  :is(#highducks, #mundialazo, #pkers) .card-desc { max-width: none; }
 }
 
 /* ---- Future view (dev only, /future/) ----
@@ -2384,6 +2842,28 @@ footer {
 @keyframes mv-pulse { 0%, 100% { transform: none; } 50% { transform: scale(1.12) rotate(8deg); } }
 
 /* HIGHDUCKS: the three comics fan out. */
+/* Mundialazo: the team jumps for a goal, left to right across both rows, a
+   stadium wave; translate only, never a squash. The first one leads under
+   its own name: on leave the card settles on its cycle (live="mz-lead"),
+   when every one after it is standing. The cycle opens on a short hold, so
+   the frame or two the settle takes to land still finds the lead standing. */
+.mz-row img { animation: mz-wave 1.4s cubic-bezier(0.3, 0.7, 0.4, 1) infinite paused; }
+.mz-row:first-child img:nth-child(1) { animation-name: mz-lead; }
+.mz-row:last-child img:nth-child(1)  { animation-delay: 0.08s; }
+.mz-row:first-child img:nth-child(2) { animation-delay: 0.15s; }
+.mz-row:last-child img:nth-child(2)  { animation-delay: 0.22s; }
+.mz-row:first-child img:nth-child(3) { animation-delay: 0.3s; }
+.mz-row:last-child img:nth-child(3)  { animation-delay: 0.38s; }
+.mz-row:first-child img:nth-child(4) { animation-delay: 0.45s; }
+#mundialazo:is(.is-live, .is-settling) .mz-row img { animation-play-state: running; }
+@keyframes mz-wave {
+  0%, 4%, 44%, 100% { transform: none; }
+  20%               { transform: translateY(-14px); }
+}
+@keyframes mz-lead {
+  0%, 4%, 44%, 100% { transform: none; }
+  20%               { transform: translateY(-14px); }
+}
 .highducks-panel { transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.3, 1.2); }
 #highducks.is-live .highducks-panel:nth-child(1) { transform: translate(-16px, -18px) rotate(-10deg); }
 #highducks.is-live .highducks-panel:nth-child(2) { transform: translateY(4px) scale(1.04); }

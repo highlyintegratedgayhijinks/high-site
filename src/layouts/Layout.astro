@@ -1,8 +1,15 @@
 ---
 interface Props {
   title?: string;
+  description?: string;
 }
-const { title = 'Highly Integrated Gay Hijinks' } = Astro.props;
+const {
+  title = 'Highly Integrated Gay Hijinks',
+  description = 'Highly Integrated Gay Hijinks is our creative lab: games for desktop and Playdate, puzzles and word games, tools and reference sites, made by friends.',
+} = Astro.props;
+// The share card: the HIGH logo over the wall of everything we've made
+// (from the trailer's thumbnail).
+const image = new URL('/og.jpg', Astro.site ?? 'https://hijinks.uno').href;
 ---
 <html lang="en">
 <head>
@@ -28,6 +35,15 @@ const { title = 'Highly Integrated Gay Hijinks' } = Astro.props;
   <meta name="theme-color" content="#ffffff">
 
   <title>{title}</title>
+  <meta name="description" content={description}>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Highly Integrated Gay Hijinks">
+  <meta property="og:title" content={title}>
+  <meta property="og:description" content={description}>
+  <meta property="og:image" content={image}>
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <base target="_blank">
 </head>
 <body>

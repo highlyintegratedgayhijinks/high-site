@@ -5,7 +5,7 @@ export const soon = new Set([
   'dejanuit', 'burglarize', 'station-epsilon', 'wizards-bay',
   'iwanttoplaythisgame', 'shaperino',
   'liljunker', 'pizzaspin', 'tinyatlas', 'elevator', 'kana',
-  'mundialazo', 'vexillomania', 'monica', 'shipshape-ios',
+  'monica', 'shipshape-ios', 'eanasir', 'transient',
 ]);
 
 /** Render the named slots a catalog shows, shipped ones only unless `future`. */

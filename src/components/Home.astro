@@ -51,6 +51,9 @@ const keydrawDrawing = `<svg class="card-bgimg keydraw-drawing" viewBox="${kdSrc
   <main>
 
     <header>
+      {/* The page's heading, for screen readers and search: the logo and
+          the tagline say it to the eye (and on phones only the logo). */}
+      <h1 class="sr-only">Highly Integrated Gay Hijinks: games, puzzles and tools</h1>
       <div class="header-left">
         <img class="header-logo" src="/img/logo.svg" alt="HIJINKS logo" />
         <div class="header-info">
@@ -78,6 +81,36 @@ const keydrawDrawing = `<svg class="card-bgimg keydraw-drawing" viewBox="${kdSrc
       // Base transparent colors from the HIGH logo
       const baseColors = ['#92f0ed', '#ebb0ff'];
       const red = '#e70006';
+
+      // Each square is an independent color pick. Top level: fillSquares
+      // and the "high" easter egg's reset both use pickTile.
+      // Target: ~15% red, ~42% cyan, ~43% pink across all individual squares
+      function pickColor() {
+        const r = Math.random();
+        if (r < 0.06) return 'red';
+        if (r < 0.53) return 'cyan';
+        return 'pink';
+      }
+
+      function pickTile() {
+        const roll = Math.random();
+        if (roll < 0.04) return 'diamond';
+        if (roll < 0.07) return 'empty';
+        const c1 = pickColor();
+        if (roll < 0.50) {
+          // Single layer
+          if (c1 === 'red') return 'red';
+          return c1 + '1';
+        }
+        // Two layers
+        let c2 = pickColor();
+        // No red+red or red+diamond combos
+        if (c1 === 'red' && c2 === 'red') c2 = Math.random() < 0.5 ? 'cyan' : 'pink';
+        // Use the type naming that colorMap expects
+        if (c1 === 'red' && c2 !== 'red') return 'red+' + c2;
+        if (c2 === 'red' && c1 !== 'red') return c1 + '+red';
+        return c1 + '+' + c2;
+      }
 
       function fillSquares() {
         col.innerHTML = '';
@@ -110,36 +143,6 @@ const keydrawDrawing = `<svg class="card-bgimg keydraw-drawing" viewBox="${kdSrc
 
         function hasOverlap(colorsA, colorsB) {
           return colorsA.some(c => colorsB.includes(c));
-        }
-
-        // Build pool: each square is an independent color pick
-        // Target: ~15% red, ~42% cyan, ~43% pink across all individual squares
-        function pickColor() {
-          const r = Math.random();
-          if (r < 0.06) return 'red';
-          if (r < 0.53) return 'cyan';
-          return 'pink';
-        }
-
-        function pickTile() {
-          const roll = Math.random();
-          if (roll < 0.04) return 'diamond';
-          if (roll < 0.07) return 'empty';
-          const c1 = pickColor();
-          if (roll < 0.50) {
-            // Single layer
-            if (c1 === 'red') return 'red';
-            return c1 + '1';
-          }
-          // Two layers
-          let c2 = pickColor();
-          // No red+red or red+diamond combos
-          if (c1 === 'red' && c2 === 'red') c2 = Math.random() < 0.5 ? 'cyan' : 'pink';
-          const map = { cyan: '#92f0ed', pink: '#ebb0ff', red: '#e70006' };
-          // Use the type naming that colorMap expects
-          if (c1 === 'red' && c2 !== 'red') return 'red+' + c2;
-          if (c2 === 'red' && c1 !== 'red') return c1 + '+red';
-          return c1 + '+' + c2;
         }
 
         // Pre-place diamonds evenly
@@ -977,7 +980,7 @@ const keydrawDrawing = `<svg class="card-bgimg keydraw-drawing" viewBox="${kdSrc
           pixels, over the card's dot grid baked in (so the grid is anchored
           top right). Each clip's first frame is its still. Made by
           tools/clips/micropigs (its NOTES.md). */}
-      <ProjectCard slot="micropigs" id="micropigs" cover size="wide" live href="https://micropigs.hijinks.uno">
+      <ProjectCard slot="micropigs" id="micropigs" cover size="wide" live href="https://highlyintegratedgayhijink.itch.io/micropigs">
         <img slot="bg" class="micropigs-pigs" src="/img/micropigs/pigs.png" width="1440" height="440" alt="" loading="lazy" decoding="async" />
         <video slot="bg" class="micropigs-pigs card-clip card-clip--fade" muted loop playsinline preload="none" aria-hidden="true">
           <source src="/img/micropigs/fly-full.webm" type="video/webm" />
@@ -995,9 +998,44 @@ const keydrawDrawing = `<svg class="card-bgimg keydraw-drawing" viewBox="${kdSrc
         </div>
       </ProjectCard>
 
+      {/* Two incrementals in the works (/future/ only), each in its own
+          clothes, from the game itself (tools/clips/future/make.mjs).
+          Transient: its sky and its egg, with the bubble that starts a
+          life, the words hidden; the card's own gradient carries the sky
+          on where the picture fades out to the left. */}
+      <ProjectCard slot="transient" id="transient" href="https://transient.hijinks.uno">
+        <img slot="bg" class="transient-sky" src="/img/transient/scene.webp" width="1600" height="933" alt="" loading="lazy" decoding="async" />
+        <div class="card-inner">
+          <img loading="lazy" decoding="async" class="transient-title" src="/img/transient/title.png" width="886" height="165" alt="Transient" />
+          <p class="card-desc">Touch the bubbles. Endure the dark ones.</p>
+          <span class="card-btn">Be born &rarr;</span>
+        </div>
+      </ProjectCard>
+
+      {/* Ea-nasir's Quality Copper: its yard on the lapis ground, set up as
+          its link preview is, and its name in its Grenze. */}
+      <ProjectCard slot="eanasir" id="eanasir" href="https://eanasir.hijinks.uno">
+        <img slot="bg" class="eanasir-yard" src="/img/eanasir/scene.webp" width="1600" height="672" alt="" loading="lazy" decoding="async" />
+        <div class="card-inner">
+          <img loading="lazy" decoding="async" class="eanasir-title" src="/img/eanasir/title.png" width="754" height="228" alt="Ea-nasir’s Quality Copper" />
+          <p class="card-desc">Copper of the finest quality. Allegedly.</p>
+          <span class="card-btn">Open the shop &rarr;</span>
+        </div>
+      </ProjectCard>
+
       <FutureCard slot="station-epsilon" id="station-epsilon" name="Station Epsilon" kind="Desktop game" color="#e0a32a" />
 
-      <FutureCard slot="wizards-bay" id="wizards-bay" name="Wizard's Bay" kind="Desktop game" color="#c8b48c" />
+      {/* Wizard's Bay: the bay from its title screen, words hidden, and its
+          name struck in metal by the game's own drawMetalText
+          (tools/clips/future/make.mjs). */}
+      <ProjectCard slot="wizards-bay" id="wizards-bay" href="https://wizardsbay.hijinks.uno">
+        <img slot="bg" class="wb-bay" src="/img/wizardsbay/scene.webp" width="1600" height="900" alt="" loading="lazy" decoding="async" />
+        <div class="card-inner">
+          <img loading="lazy" decoding="async" class="wb-title" src="/img/wizardsbay/title.png" width="717" height="157" alt="Wizard's Bay" />
+          <p class="card-desc">Tend a tower in a bay full of wizards.</p>
+          <span class="card-btn">Play &rarr;</span>
+        </div>
+      </ProjectCard>
 
       {/* ---- Playdate ---- */}
 
@@ -1116,7 +1154,7 @@ const keydrawDrawing = `<svg class="card-bgimg keydraw-drawing" viewBox="${kdSrc
           one, each starting to run as goods go along it, until it is the
           still again. All drawn by the game's own renderer; 12 s round.
           Made by tools/clips/corerelay (its NOTES.md). */}
-      <ProjectCard slot="corerelay" id="corerelay" cover live href="https://core-relay.hijinks.uno">
+      <ProjectCard slot="corerelay" id="corerelay" cover live href="https://highlyintegratedgayhijink.itch.io/core-relay">
         <img loading="lazy" decoding="async" slot="bg" class="card-cover" src="/img/corerelay/bg.png" srcset="/img/corerelay/bg.png 1x, /img/corerelay/bg@2x.png 2x" alt="" />
         <video slot="bg" class="card-cover card-clip card-clip--fade" muted loop playsinline preload="none" aria-hidden="true">
           <source src="/img/corerelay/relay.webm" type="video/webm" />
@@ -1129,7 +1167,7 @@ const keydrawDrawing = `<svg class="card-bgimg keydraw-drawing" viewBox="${kdSrc
         </div>
       </ProjectCard>
 
-      <ProjectCard slot="cadavra" id="cadavra" cover live href="https://cadavra.net">
+      <ProjectCard slot="cadavra" id="cadavra" cover live logoAlt="Cadavra" href="https://cadavra.net">
         <div class="cadavra-floaters" slot="bg" id="cadavra-floaters"></div>
         <div class="card-inner">
           <div class="cadavra-logo-group">
@@ -1150,10 +1188,10 @@ const keydrawDrawing = `<svg class="card-bgimg keydraw-drawing" viewBox="${kdSrc
             <img loading="lazy" decoding="async" src="/img/yarda-slide-4.svg" alt="" />
           </div>
           <div class="yarda-dots">
-            <button class="yarda-dot yarda-dot--active" data-slide="0"></button>
-            <button class="yarda-dot" data-slide="1"></button>
-            <button class="yarda-dot" data-slide="2"></button>
-            <button class="yarda-dot" data-slide="3"></button>
+            <button class="yarda-dot yarda-dot--active" data-slide="0" type="button" aria-label="Slide 1"></button>
+            <button class="yarda-dot" data-slide="1" type="button" aria-label="Slide 2"></button>
+            <button class="yarda-dot" data-slide="2" type="button" aria-label="Slide 3"></button>
+            <button class="yarda-dot" data-slide="3" type="button" aria-label="Slide 4"></button>
           </div>
         </div>
         <div class="card-inner">
@@ -1212,11 +1250,29 @@ const keydrawDrawing = `<svg class="card-bgimg keydraw-drawing" viewBox="${kdSrc
         </div>
       </ProjectCard>
 
-      <FutureCard slot="shipshape-ios" id="shipshape-ios" name="Ship Shape" kind="iOS" color="#f5c542" />
+      {/* Ship Shape for iPhone: the room rendered by the game's own 3D
+          engine (tools/clips/future/shipshape-ios-room.sh), close on the
+          machine, right of centre, with the belt across the whole card. Live,
+          the game plays itself on a fixed clock: the belt is dragged to a
+          shape that fits and the pusher ships it. 7.5 s, the seam crossfaded;
+          the still is its first frame. Not on the App Store yet, so no link. */}
+      <ProjectCard slot="shipshape-ios" id="shipshape-ios" live logoAlt="Ship Shape for iPhone">
+        <img slot="bg" class="ssios-room" src="/img/shipshape-ios/room.webp" width="1044" height="440" alt="" loading="lazy" decoding="async" />
+        <video slot="bg" class="ssios-room card-clip card-clip--fade" muted loop playsinline preload="none" aria-hidden="true">
+          <source src="/img/shipshape-ios/belt.webm" type="video/webm" />
+          <source src="/img/shipshape-ios/belt.mp4" type="video/mp4" />
+        </video>
+        <div class="card-inner">
+          <img loading="lazy" decoding="async" class="ssios-icon" src="/img/shipshape-ios/icon.webp" width="192" height="192" alt="" />
+          <strong class="ssios-name">Ship Shape</strong>
+          <p class="card-desc">For iPhone.</p>
+          <span class="card-btn">Download &rarr;</span>
+        </div>
+      </ProjectCard>
 
       {/* ---- Tools ---- */}
 
-      <ProjectCard slot="winlight" id="winlight" cover size="feature" live="wl-ink" href="https://winlight.hijinks.uno">
+      <ProjectCard slot="winlight" id="winlight" cover size="feature" live="wl-ink" logoAlt="WinLight" href="https://winlight.hijinks.uno">
         <!-- A screenshot marked up the way WinLight marks one: the marks
              are opaque in one group and only the group is translucent,
              so where the loop crosses itself, or a swipe crosses it,
@@ -1303,7 +1359,7 @@ const keydrawDrawing = `<svg class="card-bgimg keydraw-drawing" viewBox="${kdSrc
         <img loading="lazy" decoding="async" slot="bg" class="atlas-map-bg" src="/img/atlas-map.webp" width="960" height="500" alt="" />
         <div class="card-inner">
           <img loading="lazy" decoding="async" class="atlas-logo" src="/img/atlas-mundi-logo.svg" alt="ATLAS MUNDI" />
-          <p class="card-desc">An interactive atlas with lots of interesting data.</p>
+          <p class="card-desc">An interactive atlas of the world.</p>
           <span class="card-btn">Explore the world &rarr;</span>
         </div>
       </ProjectCard>
@@ -1331,7 +1387,14 @@ const keydrawDrawing = `<svg class="card-bgimg keydraw-drawing" viewBox="${kdSrc
         </div>
       </ProjectCard>
 
-      <ProjectCard slot="mundialazo" id="mundialazo" href="https://mundialazo.net">
+      <ProjectCard slot="mundialazo" id="mundialazo" live="mz-lead" href="https://mundialazo.net">
+        <div class="mz-parade" slot="bg" aria-hidden="true">
+          {[['1966', '1990', '2010', '2018'], ['1982', '1994', '2014']].map((row) => (
+            <div class="mz-row">
+              {row.map((y) => <img loading="lazy" decoding="async" src={`/img/mundialazo/${y}.webp`} alt="" />)}
+            </div>
+          ))}
+        </div>
         <div class="card-inner">
           <img loading="lazy" decoding="async" class="mundialazo-logo" src="/img/mundialazologo.svg" alt="Mundialazo" />
           <p class="card-desc">You like the World Cup? You like data?<br /> Oh boy you're in for a treat...</p>
@@ -1339,11 +1402,67 @@ const keydrawDrawing = `<svg class="card-bgimg keydraw-drawing" viewBox="${kdSrc
         </div>
       </ProjectCard>
 
-      <ProjectCard slot="vexillomania" id="vexillomania" cover href="https://vexillomania.net">
+      {/* vexillomania.net in its own clothes: its pale sky, its wordmark (the E
+          a tricolour, the M a pennant; captured from the site's header) and
+          its wall of flags, the countries sorted by colour as the site sorts
+          them, a colour run to a row, every flag at its own proportions.
+          Live, the rows slide, one way and the next the other. Made by
+          tools/clips/vexillomania/make.mjs. */}
+      <ProjectCard slot="vexillomania" id="vexillomania" live href="https://vexillomania.net">
+        <div class="vx-wall" slot="bg" aria-hidden="true">
+          {[1, 2, 3, 4, 5, 6].map((n) => (
+            <div class="vx-row">
+              <img loading="lazy" decoding="async" src={`/img/vexillomania/row-${n}.webp`} width="3400" height="52" alt="" />
+              <img loading="lazy" decoding="async" src={`/img/vexillomania/row-${n}.webp`} width="3400" height="52" alt="" />
+            </div>
+          ))}
+        </div>
         <div class="card-inner">
-          <img loading="lazy" decoding="async" class="vexillomania-logo" src="/img/vexillomanialogo.svg" alt="Vexillomania" />
-          <p class="card-desc">A catalog of flags from around the world — history, symbolism, and design.</p>
-          <span class="card-btn">Enter &rarr;</span>
+          <img loading="lazy" decoding="async" class="vexillomania-logo" src="/img/vexillomania/logo.png" width="894" height="76" alt="Vexillomania" />
+          <p class="card-desc">Everything about flags!</p>
+          <span class="card-btn">Browse &rarr;</span>
+        </div>
+      </ProjectCard>
+
+      {/* Elementor in its own clothes: its dark, its name (the El tile and the
+          word, from its header) and its periodic table of raised tiles,
+          coloured by family as the site opens. Live, the table recolours as
+          the site's "Colour by" does: by origin, by discovery, by ionization
+          energy, and back to family, where it settles on leave. Captured
+          from the site by tools/clips/elementor/make.mjs. */}
+      <ProjectCard slot="elementor" id="elementor" live="el-ion" href="https://elementor.hijinks.uno">
+        <div class="el-table" slot="bg" aria-hidden="true">
+          <img loading="lazy" decoding="async" src="/img/elementor/table-family.webp" width="1100" height="613" alt="" />
+          <img loading="lazy" decoding="async" class="el-shade el-shade--origin" src="/img/elementor/table-origin.webp" width="1100" height="613" alt="" />
+          <img loading="lazy" decoding="async" class="el-shade el-shade--discovery" src="/img/elementor/table-discovery.webp" width="1100" height="613" alt="" />
+          <img loading="lazy" decoding="async" class="el-shade el-shade--ion" src="/img/elementor/table-ionization-energy.webp" width="1100" height="613" alt="" />
+        </div>
+        <div class="card-inner">
+          <img loading="lazy" decoding="async" class="elementor-logo" src="/img/elementor/logo.png" width="581" height="128" alt="Elementor" />
+          <p class="card-desc">Atoms, isotopes, light and chemistry of every element.</p>
+          <span class="card-btn">Explore &rarr;</span>
+        </div>
+      </ProjectCard>
+
+      {/* ---- Toys ---- */}
+
+      {/* toys.hijinks.uno in its own clothes: its liquid mint and orange,
+          its sticker logo, and its toys as the stickers it shows them as
+          (Ghoti, Last Read, Emblemino, World Matrix: newest first, the site's
+          order; previews from high-toys/previews). Pointed at, the stickers are pressed down
+          onto their shadows, as on the site. */}
+      <ProjectCard slot="hightoys" id="hightoys" live href="https://toys.hijinks.uno">
+        <div class="toys-liquid" slot="bg" aria-hidden="true"></div>
+        <div class="toys-stickers" slot="bg" aria-hidden="true">
+          {[['ghoti', 'Ghoti'], ['last-read', 'Last Read'], ['emblemino', 'Emblemino'], ['worldmatrix', 'World Matrix']].map(([file, name]) => (
+            <div class="toys-sticker">
+              <img loading="lazy" decoding="async" src={`/img/toys/${file}.webp`} width="480" height="300" alt="" />
+              <strong>{name}</strong>
+            </div>
+          ))}
+        </div>
+        <div class="card-inner">
+          <img loading="lazy" decoding="async" class="toys-logo" src="/img/toys/hightoys.svg" width="534" height="297" alt="HIGH Toys" />
         </div>
       </ProjectCard>
 

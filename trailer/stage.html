@@ -1,0 +1,274 @@
+<!doctype html>
+<!-- The trailer's stage: draws any instant of it, from the time alone.
+     render.mjs loads it, hands it the edit (window.EDIT) and calls
+     window.show(t) for each frame. 1920 x 1080 CSS px; the device scale
+     makes the master's size. -->
+<html>
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=block" />
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #e8f8f8; }
+  body { font-family: 'Space Grotesk', sans-serif; color: #1c1c1c; -webkit-font-smoothing: antialiased; }
+  .layer { position: absolute; inset: 0; display: none; }
+  .on { display: block; }
+
+  /* the site's background: pale cyan, a cyan and a pink glow drifting */
+  #bg { display: block; background: #e8f8f8; overflow: hidden; }
+  .blob { position: absolute; width: 1200px; height: 1200px; border-radius: 50%; opacity: 0.38; }
+  .blob.c { background: radial-gradient(closest-side, #54E2DC 35%, rgba(84, 226, 220, 0) 83%); }
+  .blob.p { background: radial-gradient(closest-side, #D979FF 35%, rgba(217, 121, 255, 0) 83%); }
+
+  #ident img, #clip img { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+  #clip { overflow: hidden; background: #000; }
+
+  /* words */
+  .words { position: absolute; left: 120px; right: 120px; top: 0; bottom: 30px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+  .line { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.26em; font-weight: 700; letter-spacing: -0.025em; }
+  .w { display: inline-block; opacity: 0; }
+  .big { font-size: 172px; line-height: 1.0; }
+  .mid { font-size: 104px; line-height: 1.12; }
+  .small { font-size: 64px; line-height: 1.2; font-weight: 500; color: #333; margin-top: 44px; }
+  .cyan { color: #54E2DC; } .red { color: #E70006; } .pink { color: #D979FF; }
+
+  /* category */
+  #cat .name { position: absolute; left: 140px; bottom: 120px; font-weight: 700; font-size: 190px; letter-spacing: -0.035em; line-height: 0.95; max-width: 1640px; }
+
+  /* the corner tag: which shelf we're on */
+  #tag { position: absolute; left: 56px; top: 48px; display: none; align-items: center; gap: 16px; padding: 12px 22px 12px 16px; border-radius: 999px;
+         background: rgba(255,255,255,0.92); font-weight: 700; font-size: 28px; box-shadow: 0 6px 24px rgba(0,0,0,0.18); z-index: 5; }
+  #tag i { width: 22px; height: 22px; border-radius: 6px; display: block; }
+  #tag.on { display: flex; }
+
+  /* a clip's label: like a card's own text, on a plate */
+  #label { position: absolute; left: 56px; bottom: 56px; padding: 26px 34px 28px; border-radius: 22px; background: #fff; display: none;
+           box-shadow: 0 10px 40px rgba(0,0,0,0.28); z-index: 5; max-width: 1100px; }
+  #label.on { display: block; }
+  #label b { display: block; font-size: 64px; line-height: 1; letter-spacing: -0.02em; }
+  #label p { font-size: 30px; margin-top: 12px; color: #333; }
+  #label small { display: block; margin-top: 14px; font-size: 22px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #777; }
+
+  /* the end: the thumbnail's picture, in footage, and the ident */
+  #grid { position: absolute; left: 960px; top: 540px; width: 0; height: 0; }
+  #grid img { position: absolute; object-fit: cover; box-shadow: 0 10px 28px rgba(0,0,0,.28); background: #ccc; }
+  #plate { position: absolute; background: #fff; }
+  #identc { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+  #end .url { position: absolute; left: 0; right: 0; top: 700px; text-align: center; font-weight: 700; font-size: 76px; letter-spacing: -0.01em; color: #222; }
+</style>
+</head>
+<body>
+  <div id="bg" class="layer"><div class="blob c"></div><div class="blob p"></div><div class="blob c"></div><div class="blob p"></div></div>
+  <div id="ident" class="layer"><img /></div>
+  <div id="words" class="layer"><div class="words"></div></div>
+  <div id="cat" class="layer"><div class="name"></div></div>
+  <div id="clip" class="layer"><img /></div>
+  <div id="end" class="layer"><div id="grid"></div><div id="plate"></div><canvas id="identc"></canvas><div class="url">hijinks.uno</div></div>
+  <div id="tag"><i></i><span></span></div>
+  <div id="label"><b></b><p></p><small></small></div>
+<script type="module">
+import { drawIdent } from './ident.js';
+window.drawIdent = drawIdent;
+</script>
+<script>
+const $ = (s) => document.querySelector(s);
+const ease2 = (x) => { x = Math.min(1, Math.max(0, x)); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const lerp = (a, b, k) => a + (b - a) * k;
+const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+const pad = (n) => String(n).padStart(4, '0');
+
+// the words, built once per shot
+const WORDS = {
+  title: [
+    { cls: 'line big', words: [['Highly', 'cyan', 0], ['Integrated', 'red', 1]] },
+    { cls: 'line big', words: [['Gay', 'pink', 2], ['Hijinks', 'cyan', 3]] },
+    { cls: 'line small', words: [['is', '', 4], ['our', '', 4.5], ['creative', '', 5], ['lab.', '', 5.5]] },
+  ],
+  friends: [
+    { cls: 'line mid', words: [['We', '', 0], ['are', '', 0.5], ['friends', '', 1]] },
+    { cls: 'line mid', words: [['and', '', 2], ['we', '', 2.5], ['do', '', 3], ['whatever', '', 3.5], ['we', '', 4], ['want.', 'red', 4.5]] },
+  ],
+  outro: [
+    { cls: 'line mid', words: [['We', '', 0], ['may', '', 0.5], ['not', '', 1], ['be', '', 1.5], ['entirely', '', 2], ['gay,', 'pink', 2.5]] },
+    { cls: 'line mid', words: [['but', '', 4], ['our', '', 4.5], ['hijinks', 'cyan', 5], ['surely', '', 5.5], ['are.', '', 6]] },
+  ],
+};
+let built = null;
+function buildWords(key) {
+  if (built === key) return;
+  built = key;
+  const box = $('#words .words');
+  box.innerHTML = '';
+  for (const l of WORDS[key]) {
+    const d = document.createElement('div');
+    d.className = l.cls;
+    for (const [w, c, b] of l.words) {
+      const s = document.createElement('span');
+      s.className = 'w ' + c;
+      s.textContent = w;
+      s.dataset.b = b;
+      d.append(s);
+    }
+    box.append(d);
+  }
+}
+
+function blobs(t) {
+  const P = [[-260, -340, 0.07, 0], [1100, -200, 0.05, 1.3], [900, 520, 0.06, 2.2], [-200, 560, 0.045, 3.1]];
+  document.querySelectorAll('.blob').forEach((b, i) => {
+    const [x, y, f, ph] = P[i];
+    b.style.transform = `translate(${x + 160 * Math.sin(t * f * 6.283 + ph)}px, ${y + 120 * Math.cos(t * f * 5.1 + ph)}px)`;
+  });
+}
+
+function img(el, src) {
+  if (el.getAttribute('src') === src) return Promise.resolve();
+  el.setAttribute('src', src);
+  return el.decode().catch(() => {});
+}
+
+window.show = async (t) => {
+  const E = window.EDIT, F = E.FPS, B = E.BEAT;
+  const at = (beat) => E.T0 + beat * B;
+  for (const l of document.querySelectorAll('.layer')) if (l.id !== 'bg') l.classList.remove('on');
+  $('#tag').classList.remove('on');
+  $('#label').classList.remove('on');
+  blobs(t);
+  const waits = [];
+
+  if (t < E.T0) {
+    $('#ident').classList.add('on');
+    waits.push(img($('#ident img'), `prep/ident/${pad(Math.min(E.identFrames, Math.floor(t * F) + 1))}.jpg`));
+    return Promise.all(waits);
+  }
+
+  // the shot
+  let shot = E.SHOTS[0];
+  for (const s of E.SHOTS) if (t >= at(s[0])) shot = s;
+  const [beat, beats, kind, a, b2] = shot;
+  const u = t - at(beat);       // seconds into the shot
+  const ub = u / B;             // beats into it
+  const cat = E.catOf[beat];
+
+  if (cat && kind === 'clip') {
+    const C = E.CATS[cat];
+    $('#tag i').style.background = C.color;
+    $('#tag span').textContent = C.name;
+    $('#tag').classList.add('on');
+  }
+
+  if (kind === 'title' || kind === 'friends' || kind === 'outro') {
+    buildWords(kind);
+    $('#words').classList.add('on');
+    for (const s of document.querySelectorAll('#words .w')) {
+      const k = ease((ub - +s.dataset.b) * B * F / 5);  // in over 5 frames
+      s.style.opacity = k;
+      s.style.transform = `translateY(${(1 - k) * 40}px)`;
+    }
+  }
+
+  if (kind === 'cat') {
+    const C = E.CATS[a];
+    const el = $('#cat');
+    el.classList.add('on');
+    // the colour wipes in from the left over 4 frames, the name rises
+    const k = ease(u * F / 4);
+    el.style.background = `linear-gradient(90deg, ${C.color} ${k * 100}%, transparent ${k * 100}%)`;
+    const n = $('#cat .name');
+    n.textContent = C.name;
+    n.style.color = C.ink;
+    const kn = ease((u * F - 1) / 6);
+    n.style.opacity = kn;
+    n.style.transform = `translateY(${(1 - kn) * 80}px)`;
+    n.style.fontSize = C.name.length > 12 ? '150px' : '190px';
+  }
+
+  if (kind === 'clip') {
+    const c = E.CLIPS[a];
+    $('#clip').classList.add('on');
+    const i = Math.min(E.clipFrames[a], Math.floor(u * F) + 1);
+    const im = $('#clip img');
+    waits.push(img(im, `prep/clips/${a}/${pad(i)}.jpg`));
+    const z = c.pixel ? 1 : 1 + 0.035 * (u / (beats * B));      // a slow push in (not on pixel art)
+    im.style.transform = `scale(${z})`;
+    // the label: in on the second beat, from the left
+    if (ub >= 1) {
+      const k = ease((ub - 1) * B * F / 6);
+      const L = $('#label');
+      L.classList.add('on');
+      L.querySelector('b').textContent = c.name;
+      L.querySelector('p').textContent = c.line;
+      L.querySelector('p').style.display = c.line ? '' : 'none';
+      L.querySelector('small').textContent = c.where;
+      L.style.opacity = k;
+      L.style.transform = `translateX(${(1 - k) * -60}px)`;
+    }
+  }
+
+  if (kind === 'montage') {
+    // a cut every half beat, each a moment from further into its footage,
+    // landing with a small punch in
+    $('#clip').classList.add('on');
+    const j = Math.min(E.MONTAGE.length - 1, Math.floor(ub * 2));
+    const id = E.MONTAGE[j];
+    const v = u - j * B / 2;
+    const i = Math.min(E.clipFrames[id], Math.floor((1.0 + v) * F) + 1);
+    const im = $('#clip img');
+    waits.push(img(im, `prep/clips/${id}/${pad(i)}.jpg`));
+    im.style.transform = E.CLIPS[id].pixel ? 'none' : `scale(${1 + 0.06 * (1 - ease(v * F / 6))})`;
+  }
+
+  if (kind === 'end') {
+    const el = $('#end');
+    el.classList.add('on');
+    const G = E.GRID;
+    const box = $('#grid');
+    if (box.children.length !== G.tiles.length) {
+      box.innerHTML = '';
+      for (const g of G.tiles) {
+        const im = document.createElement('img');
+        Object.assign(im.style, { left: (g.x - G.TILE.w / 2) + 'px', top: (g.y - G.TILE.h / 2) + 'px', width: G.TILE.w + 'px', height: G.TILE.h + 'px', borderRadius: G.TILE.r + 'px' });
+        box.append(im);
+      }
+    }
+    // the grid drifts, its tiles arrive from the middle out
+    box.style.transform = `rotate(${G.TILT}deg) translateX(${-18 * u}px)`;
+    G.tiles.forEach((g, n) => {
+      const im = box.children[n];
+      const k = ease((u * F - g.d / 160) / 6);
+      im.style.opacity = k;
+      im.style.transform = `scale(${0.85 + 0.15 * k})`;
+      const count = E.gridFrames[g.id] || 1;
+      waits.push(img(im, `prep/grid/${g.id}/${pad((Math.floor(u * F) % count) + 1)}.jpg`));
+    });
+    // the ident: its time, and the plate that grows from the square of its
+    // first frame to the whole screen as the letters spread
+    // (the thumbnail, E.THUMB: the same picture with the whole wordmark)
+    const ti = E.THUMB ? 2 : Math.min(2, Math.max(0, t - E.END_IDENT));
+    const CY = 500;
+    const kp = ease(u * F / 6);
+    const kg = E.THUMB ? 0 : ease2((t - E.END_IDENT - 0.3) / 0.75);
+    const [w0, h0] = E.THUMB ? [1240, 480] : [480, 480];
+    const pw = lerp(w0, 2600, kg), ph = lerp(h0, 1600, kg), pr = lerp(48, 0, kg);
+    const P = $('#plate');
+    Object.assign(P.style, { left: (960 - pw / 2) + 'px', top: (CY - ph / 2) + 'px', width: pw + 'px', height: ph + 'px', borderRadius: pr + 'px',
+      opacity: kp, transform: `scale(${0.8 + 0.2 * kp})`, boxShadow: `0 24px 70px rgba(0,0,0,${0.35 * (1 - kg)})` });
+    const cv = $('#identc'), dpr = window.devicePixelRatio;
+    if (cv.width !== 1920 * dpr) { cv.width = 1920 * dpr; cv.height = 1080 * dpr; }
+    cv.style.opacity = kp;
+    cv.style.transform = `scale(${0.8 + 0.2 * kp})`;
+    cv.style.transformOrigin = `960px ${CY}px`;
+    window.drawIdent(cv.getContext('2d'), ti, { ground: null, fill: 0.5, center: { x: 960 * dpr, y: CY * dpr } });
+    // the URL, with the dot's landing and the sting
+    const url = $('#end .url');
+    const ku = E.THUMB ? 0 : t >= E.END_IDENT + E.IDENT_LAND - 1e-6 ? ease((t - E.END_IDENT - E.IDENT_LAND) * F / 3 + 0.34) : 0;
+    url.style.opacity = ku > 0 ? 1 : 0;
+    url.style.transform = `translateY(${(1 - ku) * 18}px)`;
+  }
+
+  return Promise.all(waits);
+};
+window.ready = document.fonts.ready.then(() => true);
+</script>
+</body>
+</html>
