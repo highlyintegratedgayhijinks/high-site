@@ -60,7 +60,10 @@ function clip(v: HTMLVideoElement, on: boolean) {
     if (!v.offsetWidth) return;
     if (!v.dataset.bound) {
       v.dataset.bound = '1';
-      v.addEventListener('playing', () => v.classList.add('is-playing'));
+      // It may only start once the pointer has gone again.
+      v.addEventListener('playing', () => {
+        if (v.closest('.project-card')!.classList.contains('is-live')) v.classList.add('is-playing');
+      });
     }
     // Back before the fade's pause: it never stopped, so it won't fire
     // `playing` again.
