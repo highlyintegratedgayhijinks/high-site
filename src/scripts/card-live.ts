@@ -62,6 +62,9 @@ function clip(v: HTMLVideoElement, on: boolean) {
       v.dataset.bound = '1';
       v.addEventListener('playing', () => v.classList.add('is-playing'));
     }
+    // Back before the fade's pause: it never stopped, so it won't fire
+    // `playing` again.
+    if (!v.paused && v.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) v.classList.add('is-playing');
     v.play().catch(() => {});
   } else {
     v.classList.remove('is-playing');
