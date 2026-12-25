@@ -2520,14 +2520,14 @@ footer {
 #shipshape-ios .card-desc { color: #fff; margin-top: -6px; text-shadow: 0 1px 2px rgb(0 0 0 / 0.7); }
 #shipshape-ios .card-btn { background: #f5d21c; color: #1a1a1a; }
 
-/* ---- Elementor ----
+/* ---- Elementon ----
    Its dark, its name, and its periodic table of raised tiles on the right,
    fading out under the words. Live, the table recolours as the site's
    "Colour by" does: the other colourings are layers over the family one,
    each fading in at its turn; all fade out together at the cycle's end, so
    every cycle ends on family, where the card settles on leave (live="el-ion"
    in Home.astro). */
-#elementor {
+#elementon {
   background: #17191c;
 }
 
@@ -2543,7 +2543,7 @@ footer {
 /* The site's dark over the table under the words, nearly solid, so the
    pastel tiles never sit behind the name or the line (::after: above the
    table, below .card-inner). */
-#elementor::after {
+#elementon::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -2551,7 +2551,7 @@ footer {
   pointer-events: none;
 }
 @container (max-width: 480px) {
-  #elementor::after {
+  #elementon::after {
     background: linear-gradient(90deg, rgb(23 25 28 / 0.96) 0, rgb(23 25 28 / 0.9) 62%, rgb(23 25 28 / 0.2) 92%);
   }
 }
@@ -2570,19 +2570,19 @@ footer {
 .el-shade--origin { animation-name: el-origin; }
 .el-shade--discovery { animation-name: el-discovery; }
 .el-shade--ion { animation-name: el-ion; }
-#elementor:is(.is-live, .is-settling) .el-shade { animation-play-state: running; }
+#elementon:is(.is-live, .is-settling) .el-shade { animation-play-state: running; }
 
 @keyframes el-origin    { 0%, 21% { opacity: 0; } 25%, 95% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes el-discovery { 0%, 46% { opacity: 0; } 50%, 95% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes el-ion       { 0%, 71% { opacity: 0; } 75%, 95% { opacity: 1; } 100% { opacity: 0; } }
 
-.elementor-logo {
+.elementon-logo {
   width: min(240px, 70%);
   height: auto;
 }
 
-#elementor .card-desc { color: rgb(232 235 239 / 0.8); max-width: min(300px, calc(100% - 150px)); }
-#elementor .card-btn {
+#elementon .card-desc { color: rgb(232 235 239 / 0.8); max-width: min(300px, calc(100% - 150px)); }
+#elementon .card-btn {
   background: #e9d7a5;
   color: #1a1e24;
   border-radius: 0;

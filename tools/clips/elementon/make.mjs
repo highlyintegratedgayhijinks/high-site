@@ -1,10 +1,10 @@
-// The Elementor card's pictures, captured from the site itself (its dev
-// server, ~/htdocs/elementor: `npm run dev`, port 5183):
-// - logo.png: the header's name, the El tile and "Elementor", transparent;
+// The Elementon card's pictures, captured from the site itself (its dev
+// server, ~/htdocs/elementon: `npm run dev`, port 5183):
+// - logo.png: the header's name, the El tile and "Elementon", transparent;
 // - table-<shade>.webp: the periodic table, raised tiles and all, coloured by
 //   each of SHADES (the site's own "Colour by" buttons), transparent.
 //
-//   node tools/clips/elementor/make.mjs            (ALL=1: every shade, to choose)
+//   node tools/clips/elementon/make.mjs            (ALL=1: every shade, to choose)
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -12,7 +12,7 @@ import { execFileSync } from 'node:child_process'
 import { chromium } from 'playwright'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-const out = path.resolve(here, '../../../public/img/elementor')
+const out = path.resolve(here, '../../../public/img/elementon')
 const url = process.env.URL ?? 'http://localhost:5183/'
 const SHADES = process.env.ALL ? null : ['Family', 'Origin', 'Discovery', 'Ionization energy']
 fs.mkdirSync(out, { recursive: true })
