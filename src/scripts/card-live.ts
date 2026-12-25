@@ -23,7 +23,9 @@ const cards = [...document.querySelectorAll<HTMLElement>('.project-card[data-liv
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const hover = matchMedia('(hover: hover) and (pointer: fine)');
 
-const SETTLE_MAX = 12000;
+// Only a backstop, so longer than the longest cycle (Atlas's, 14 s): cutting a
+// cycle short freezes the card away from its rest state.
+const SETTLE_MAX = 20000;
 
 function setLive(card: HTMLElement, on: boolean) {
   if (on && still.matches) on = false;
@@ -60,8 +62,14 @@ function clip(v: HTMLVideoElement, on: boolean) {
     if (!v.offsetWidth) return;
     if (!v.dataset.bound) {
       v.dataset.bound = '1';
-      v.addEventListener('playing', () => v.classList.add('is-playing'));
+      // It may only start once the pointer has gone again.
+      v.addEventListener('playing', () => {
+        if (v.closest('.project-card')!.classList.contains('is-live')) v.classList.add('is-playing');
+      });
     }
+    // Back before the fade's pause: it never stopped, so it won't fire
+    // `playing` again.
+    if (!v.paused && v.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) v.classList.add('is-playing');
     v.play().catch(() => {});
   } else {
     v.classList.remove('is-playing');

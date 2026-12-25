@@ -561,10 +561,16 @@ class Gradient {
         this.isGradientLegendVisible &&
           ((this.isMetaKey = e.metaKey),
           (this.isMouseDown = !0),
-          !1 === this.conf.playing && requestAnimationFrame(this.animate));
+          !1 === this.conf.playing && this.requestFrame());
       }),
       e(this, "handleMouseUp", () => {
         this.isMouseDown = !1;
+      }),
+      // One frame pending at most: play() on a gradient already running (as it
+      // is from init) must not start a second loop beside the first.
+      e(this, "requestFrame", () => {
+        cancelAnimationFrame(this.frame),
+          (this.frame = requestAnimationFrame(this.animate));
       }),
       e(this, "animate", (e) => {
         if (!this.shouldSkipFrame(e) || this.isMouseDown) {
@@ -582,7 +588,7 @@ class Gradient {
         if (0 !== this.last && this.isStatic)
           return this.minigl.render(), void this.disconnect();
         /*this.isIntersecting && */ (this.conf.playing || this.isMouseDown) &&
-          requestAnimationFrame(this.animate);
+          this.requestFrame();
       }),
       e(this, "addIsLoadedClass", () => {
         /*this.isIntersecting && */ !this.isLoadedClass &&
@@ -596,7 +602,7 @@ class Gradient {
         this.conf.playing = false;
       }),
       e(this, "play", () => {
-        requestAnimationFrame(this.animate), (this.conf.playing = true);
+        this.requestFrame(), (this.conf.playing = true);
       }),
       e(this, "initGradient", (selector) => {
         this.el = document.querySelector(selector);
@@ -798,7 +804,7 @@ class Gradient {
     this.initGradientColors(),
       this.initMesh(),
       this.resize(),
-      requestAnimationFrame(this.animate),
+      this.requestFrame(),
       window.addEventListener("resize", this.resize);
   }
   /*
